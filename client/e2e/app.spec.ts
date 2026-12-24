@@ -113,7 +113,7 @@ test.describe('Chat Management, Rename, Delete & Isolation (Live Atlas + Gemini)
     await demo.getByLabel('Password').fill(password)
     await demo.getByRole('button', { name: /Create Account/i }).click()
 
-    await expect(demo.getByText(new RegExp(`Signed in as PW 5D ${ts}`, 'i'))).toBeVisible({
+    await expect(demo.getByLabel('Send a customer support message')).toBeVisible({
       timeout: 15000,
     })
 
@@ -123,10 +123,11 @@ test.describe('Chat Management, Rename, Delete & Isolation (Live Atlas + Gemini)
 
     // 2. Create Chat 1 & send greeting
     await demo.locator('aside').getByRole('button', { name: /New Chat/i }).click()
+    await expect(historyList).toContainText('New Chat', { timeout: 10000 })
     await inputEl.fill('HIIII')
     await demo.getByRole('button', { name: /^Send$/i }).click()
-    await expect(log).toContainText(/What can I help you with today\?/i, { timeout: 10000 })
-    await expect(historyList).toContainText('HIIII')
+    await expect(log).toContainText(/Hey!.*What can I help you with today\?/i, { timeout: 10000 })
+    await expect(historyList).toContainText('HIIII', { timeout: 10000 })
 
     // 3. Create Chat 2 & click a suggested question -> Gemini RAG reply
     await demo.locator('aside').getByRole('button', { name: /New Chat/i }).click()
@@ -181,8 +182,11 @@ test.describe('Chat Management, Rename, Delete & Isolation (Live Atlas + Gemini)
 
     // 6. Test smart scrolling & "Jump to latest" when reading older messages
     await demo.locator('aside').getByRole('button', { name: /New Chat/i }).click()
+    await expect(log).toContainText(/Welcome to Support\. What can I help you with today\?/i, {
+      timeout: 10000,
+    })
     const scrollTurns = [
-      { msg: 'HIIII', expectReply: /What can I help you with today\?/i },
+      { msg: 'HIIII', expectReply: /Hey!.*What can I help you with today\?/i },
       { msg: 'how are you', expectReply: /doing great, thanks for asking/i },
       { msg: 'what do you do', expectReply: /AI support assistant/i },
       { msg: 'thank you', expectReply: /You're welcome/i },
@@ -241,7 +245,7 @@ test.describe('Chat Management, Rename, Delete & Isolation (Live Atlas + Gemini)
     await demo2.getByLabel('Password').fill(password)
     await demo2.getByRole('button', { name: /Create Account/i }).click()
 
-    await expect(demo2.getByText(new RegExp(`Signed in as PW 5D Other ${ts}`, 'i'))).toBeVisible({
+    await expect(demo2.getByLabel('Send a customer support message')).toBeVisible({
       timeout: 15000,
     })
     await expect(demo2.getByLabel('Recent chats list')).toContainText(/No previous chats yet/i)

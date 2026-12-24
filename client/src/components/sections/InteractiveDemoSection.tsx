@@ -438,22 +438,14 @@ export function InteractiveDemoSection() {
     >
       <div className="mx-auto w-full max-w-[1320px] px-4 sm:px-6 lg:px-8">
         {/* Compact Page Header sized so full workbench fits inside viewport */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-          <div>
-            <SectionIndex index="06" label="Ask for Help" theme="light" />
-            <h2 className="mt-2.5 text-2xl sm:text-3xl lg:text-4xl font-semibold tracking-[-0.025em] leading-[1.1]">
-              Chat with our support{' '}
-              <span className="font-serif italic font-normal text-[#FF4D1C]">
-                assistant.
-              </span>
-            </h2>
-          </div>
-
-          <div className="rounded-lg border border-[#D4D3CE] bg-white px-3.5 py-2 text-sm font-medium text-[#27272A] self-start sm:self-auto max-w-full truncate">
-            {isAuthenticated && user
-              ? `Signed in as ${user.name}`
-              : 'Sign in below to start chatting'}
-          </div>
+        <div>
+          <SectionIndex index="06" label="Ask for Help" theme="light" />
+          <h2 className="mt-2.5 text-2xl sm:text-3xl lg:text-4xl font-semibold tracking-[-0.025em] leading-[1.1]">
+            Chat with our support{' '}
+            <span className="font-serif italic font-normal text-[#FF4D1C]">
+              assistant.
+            </span>
+          </h2>
         </div>
 
         {/* Viewport-fitted 2-Column SaaS Workbench */}

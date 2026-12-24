@@ -107,7 +107,7 @@ export function AuthPanel() {
                 minLength={2}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Alex Rivera"
+                placeholder="Enter your full name"
                 className="w-full bg-[#09090B] border border-[#27272A] px-3.5 py-2.5 text-base text-[#F4F3EF] placeholder:text-[#71717A] focus:outline-none focus:border-[#FF4D1C]"
               />
             </div>
@@ -126,7 +126,7 @@ export function AuthPanel() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@company.com"
+              placeholder="Enter your email address"
               className="w-full bg-[#09090B] border border-[#27272A] px-3.5 py-2.5 text-base text-[#F4F3EF] placeholder:text-[#71717A] focus:outline-none focus:border-[#FF4D1C]"
             />
           </div>
@@ -145,7 +145,7 @@ export function AuthPanel() {
               minLength={8}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Minimum 8 characters"
+              placeholder="Enter your password"
               className="w-full bg-[#09090B] border border-[#27272A] px-3.5 py-2.5 text-base text-[#F4F3EF] placeholder:text-[#71717A] focus:outline-none focus:border-[#FF4D1C]"
             />
           </div>
