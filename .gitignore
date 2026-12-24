@@ -8,6 +8,8 @@ dist/
 dist-ssr/
 build/
 *.local
+playwright-report/
+test-results/
 
 # Environment & secrets
 .env

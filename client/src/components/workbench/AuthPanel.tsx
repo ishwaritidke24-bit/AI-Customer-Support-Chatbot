@@ -39,21 +39,21 @@ export function AuthPanel() {
   const displayedError = localError || authError
 
   return (
-    <div className="p-8 sm:p-12 flex flex-col items-center justify-center min-h-[460px] bg-[#09090B] text-[#F4F3EF]">
-      <div className="w-full max-w-md border border-[#27272A] bg-[#141418] p-6 sm:p-8">
-        <div className="flex items-center justify-between border-b border-[#27272A] pb-4">
-          <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.16em] text-[#FF4D1C]">
-            <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+    <div className="p-4 sm:p-12 flex flex-col items-center justify-center min-h-[460px] bg-[#09090B] text-[#F4F3EF]">
+      <div className="w-full max-w-md border border-[#27272A] bg-[#141418] p-5 sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#27272A] pb-4">
+          <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.16em] text-[#FF4D1C] whitespace-nowrap">
+            <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>Protected Workbench</span>
           </div>
-          <div className="flex border border-[#27272A] font-mono text-[11px]">
+          <div className="flex border border-[#27272A] font-mono text-[11px] shrink-0">
             <button
               type="button"
               onClick={() => {
                 setMode('login')
                 setLocalError(null)
               }}
-              className={`px-3 py-1 uppercase cursor-pointer ${
+              className={`px-3 py-1 uppercase whitespace-nowrap cursor-pointer ${
                 mode === 'login' ? 'bg-[#FF4D1C] text-[#09090B] font-semibold' : 'text-[#A1A1AA]'
               }`}
             >
@@ -65,7 +65,7 @@ export function AuthPanel() {
                 setMode('register')
                 setLocalError(null)
               }}
-              className={`px-3 py-1 uppercase cursor-pointer ${
+              className={`px-3 py-1 uppercase whitespace-nowrap cursor-pointer ${
                 mode === 'register'
                   ? 'bg-[#FF4D1C] text-[#09090B] font-semibold'
                   : 'text-[#A1A1AA]'
