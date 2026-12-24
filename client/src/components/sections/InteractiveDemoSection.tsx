@@ -66,6 +66,16 @@ export function InteractiveDemoSection() {
   const [inspectedArticle, setInspectedArticle] = useState<KnowledgeArticleRecord | null>(null)
 
   const isSendingRef = useRef(false)
+  const messagesEndRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (typeof messagesEndRef.current?.scrollIntoView === 'function') {
+      messagesEndRef.current.scrollIntoView({
+        behavior: reducedMotion ? 'auto' : 'smooth',
+        block: 'nearest',
+      })
+    }
+  }, [messages.length, isSending, reducedMotion])
 
   const loadConversationMessages = useCallback(async (convId: string) => {
     setLoadingMessages(true)
@@ -291,9 +301,9 @@ export function InteractiveDemoSection() {
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-12">
               {/* Left: Conversation Thread */}
-              <div className="lg:col-span-7 flex flex-col border-b lg:border-b-0 lg:border-r border-[#27272A] min-h-[520px] max-h-[600px]">
+              <div className="lg:col-span-7 flex flex-col border-b lg:border-b-0 lg:border-r border-[#27272A] min-h-[420px] lg:min-h-[540px] max-h-[580px]">
                 {/* Conversation Controls Bar */}
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#27272A] px-5 py-3.5 font-mono text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#27272A] px-4 sm:px-5 py-3.5 font-mono text-xs">
                   <div className="flex items-center gap-2 min-w-0 flex-1">
                     <span className="h-2 w-2 rounded-full bg-[#00E5FF] shrink-0" aria-hidden="true" />
                     <label htmlFor="conversation-select" className="sr-only">
@@ -304,7 +314,7 @@ export function InteractiveDemoSection() {
                       value={activeConversationId ?? ''}
                       disabled={loadingConversations || conversations.length === 0}
                       onChange={(e) => void handleSelectConversation(e.target.value)}
-                      className="bg-[#141418] border border-[#27272A] px-3 py-1.5 text-xs text-[#F4F3EF] max-w-[240px] truncate focus:outline-none focus:border-[#FF4D1C]"
+                      className="bg-[#141418] border border-[#27272A] px-3 py-1.5 text-xs text-[#F4F3EF] min-w-0 flex-1 sm:max-w-[240px] truncate focus:outline-none focus:border-[#FF4D1C]"
                     >
                       {conversations.length === 0 ? (
                         <option value="">No conversations yet</option>
@@ -418,12 +428,25 @@ export function InteractiveDemoSection() {
                           )}
 
                           <div
-                            className={`max-w-[84%] border p-4 text-sm leading-relaxed ${
+                            className={`max-w-[88%] sm:max-w-[82%] border p-4 text-sm leading-relaxed ${
                               isUser
                                 ? 'border-[#F4F3EF] bg-[#F4F3EF] text-[#09090B]'
                                 : 'border-[#27272A] bg-[#141418] text-[#F4F3EF]'
                             }`}
                           >
+                            <div
+                              className={`mb-1.5 flex items-center justify-between gap-4 font-mono text-[10px] uppercase tracking-[0.12em] ${
+                                isUser ? 'text-[#52525B]' : 'text-[#71717A]'
+                              }`}
+                            >
+                              <span>{isUser ? 'You' : 'Kairo AI'}</span>
+                              <span>
+                                {new Date(msg.createdAt).toLocaleTimeString([], {
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                })}
+                              </span>
+                            </div>
                             <p className="whitespace-pre-line">{msg.content}</p>
 
                             {!isUser && evidenceStatus && (
@@ -481,6 +504,7 @@ export function InteractiveDemoSection() {
                       <span>Retrieving knowledge &amp; generating grounded reply...</span>
                     </div>
                   )}
+                  <div ref={messagesEndRef} />
                 </div>
 
                 {showEscalationBanner && (
@@ -525,7 +549,7 @@ export function InteractiveDemoSection() {
               </div>
 
               {/* Right: Tabbed Inspector (Tickets & Knowledge Base) */}
-              <div className="lg:col-span-5 p-6 flex flex-col bg-[#141418] min-h-[520px]">
+              <div className="lg:col-span-5 p-5 sm:p-6 flex flex-col bg-[#141418] min-h-[420px] lg:min-h-[540px]">
                 <div className="flex border-b border-[#27272A] mb-5 font-mono text-xs">
                   <button
                     type="button"

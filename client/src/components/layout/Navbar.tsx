@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, Menu, X } from 'lucide-react'
+import { useAuth } from '../../context/AuthContext'
 import { useSmoothScroll } from './SmoothScroll'
 
 const NAV_LINKS = [
@@ -12,6 +13,7 @@ const NAV_LINKS = [
 
 export function Navbar() {
   const { scrollTo } = useSmoothScroll()
+  const { user, isAuthenticated } = useAuth()
   const [progress, setProgress] = useState(0)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
@@ -100,7 +102,7 @@ export function Navbar() {
             onClick={(e) => handleNavClick(e, '#demo')}
             className="hidden sm:inline-flex items-center gap-2 border border-[#FF4D1C] bg-[#FF4D1C]/10 px-4 py-2 font-mono text-xs uppercase tracking-[0.14em] text-[#F4F3EF] hover:bg-[#FF4D1C] hover:text-[#09090B] transition-colors"
           >
-            <span>Try Demo</span>
+            <span>{isAuthenticated && user ? user.name.split(' ')[0] : 'Workbench'}</span>
             <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
           </a>
 

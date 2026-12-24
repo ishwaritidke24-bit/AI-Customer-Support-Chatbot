@@ -175,9 +175,14 @@ export function TicketsPanel({
             <div key={t._id} className="border border-[#27272A] bg-[#09090B] p-3.5 space-y-2">
               <div className="flex items-center justify-between gap-2 font-mono text-xs">
                 <span className="text-[#00E5FF] font-semibold">{t.ticketNumber}</span>
-                <span className="uppercase text-[10px] px-2 py-0.5 border border-[#27272A] text-[#A1A1AA]">
-                  {t.priority}
-                </span>
+                <div className="flex items-center gap-1.5">
+                  <span className="uppercase text-[10px] px-1.5 py-0.5 border border-[#27272A] text-[#71717A]">
+                    {t.category}
+                  </span>
+                  <span className="uppercase text-[10px] px-2 py-0.5 border border-[#27272A] text-[#A1A1AA]">
+                    {t.priority}
+                  </span>
+                </div>
               </div>
               <div className="text-sm font-medium text-[#F4F3EF]">{t.subject}</div>
               <div className="flex items-center justify-between gap-2 pt-1 font-mono text-[11px]">

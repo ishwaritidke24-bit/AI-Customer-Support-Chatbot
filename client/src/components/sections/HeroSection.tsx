@@ -112,7 +112,7 @@ export function HeroSection() {
 
       {/* Subtle radial vignette so typography stays razor-sharp */}
       <div
-        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#09090B] via-[#09090B]/80 to-transparent"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#09090B] via-[#09090B]/85 to-[#09090B]/40 md:bg-gradient-to-r md:from-[#09090B] md:via-[#09090B]/80 md:to-transparent"
         aria-hidden="true"
       />
 
@@ -137,20 +137,20 @@ export function HeroSection() {
           escalates to humans with zero context lost.
         </p>
 
-        <div className="hero-reveal mt-10 flex flex-wrap items-center gap-4">
+        <div className="hero-reveal mt-10 flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-4">
           <button
             type="button"
             onClick={() => scrollTo('#demo', -48)}
-            className="inline-flex items-center gap-3 bg-[#FF4D1C] px-7 py-4 font-mono text-xs uppercase tracking-[0.16em] text-[#09090B] font-semibold hover:bg-[#F4F3EF] transition-colors cursor-pointer"
+            className="inline-flex items-center justify-center gap-3 bg-[#FF4D1C] px-7 py-4 font-mono text-xs uppercase tracking-[0.16em] text-[#09090B] font-semibold hover:bg-[#F4F3EF] transition-colors cursor-pointer"
           >
-            <span>Launch Interactive Demo</span>
+            <span>Open Support Workbench</span>
             <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
           </button>
 
           <button
             type="button"
             onClick={() => scrollTo('#problem', -48)}
-            className="inline-flex items-center gap-3 border border-[#27272A] bg-[#141418]/80 px-7 py-4 font-mono text-xs uppercase tracking-[0.16em] text-[#F4F3EF] hover:border-[#F4F3EF] transition-colors cursor-pointer"
+            className="inline-flex items-center justify-center gap-3 border border-[#27272A] bg-[#141418]/80 px-7 py-4 font-mono text-xs uppercase tracking-[0.16em] text-[#F4F3EF] hover:border-[#F4F3EF] transition-colors cursor-pointer"
           >
             <span>Inspect the System</span>
             <ArrowDown className="h-4 w-4 text-[#FF4D1C]" aria-hidden="true" />

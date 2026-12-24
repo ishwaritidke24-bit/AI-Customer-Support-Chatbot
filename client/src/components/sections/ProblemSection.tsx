@@ -157,7 +157,7 @@ export function ProblemSection() {
                   type="button"
                   aria-pressed={isActive}
                   onClick={() => selectIndex(i)}
-                  className={`problem-card w-full text-left border transition-all duration-500 p-6 sm:p-8 cursor-pointer ${
+                  className={`problem-card w-full text-left border transition-all duration-500 p-5 sm:p-6 cursor-pointer ${
                     isActive
                       ? 'border-[#09090B] bg-[#09090B] text-[#F4F3EF] shadow-[8px_8px_0px_#FF4D1C]'
                       : 'border-[#D4D3CE] bg-[#E6E4DD]/50 text-[#09090B] lg:opacity-60 hover:opacity-100'
