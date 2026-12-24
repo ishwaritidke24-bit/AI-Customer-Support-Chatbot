@@ -23,8 +23,17 @@ AI-CustomerSupport/
 
 ## Running Locally
 
+### Frontend (`client/`)
 ```bash
 cd client
+npm install
+npm run dev
+```
+
+### Backend (`server/`)
+```bash
+cd server
+cp .env.example .env
 npm install
 npm run dev
 ```
@@ -32,8 +41,9 @@ npm run dev
 ## Verification Scripts
 
 ```bash
-cd client
-npm run lint     # ESLint + React Hooks rules
-npm run test     # Vitest + React Testing Library
-npm run build    # TypeScript strict check + Vite production bundle
+# Client
+cd client && npm run lint && npm run test && npm run build
+
+# Server
+cd server && npm run lint && npm run test && npm run build
 ```

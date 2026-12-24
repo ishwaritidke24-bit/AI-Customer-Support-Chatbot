@@ -1,0 +1,41 @@
+import { Router } from 'express'
+import * as conversationController from '../controllers/conversation.controller.js'
+import { authenticate } from '../middleware/auth.js'
+import { validate } from '../middleware/validate.js'
+import {
+  conversationIdParamSchema,
+  createConversationSchema,
+  createMessageSchema,
+  updateConversationSchema,
+} from '../validators/conversation.validator.js'
+
+const router = Router()
+
+router.use(authenticate)
+
+router.get('/', conversationController.list)
+router.post('/', validate(createConversationSchema), conversationController.create)
+router.get(
+  '/:id',
+  validate(conversationIdParamSchema, 'params'),
+  conversationController.getById
+)
+router.patch(
+  '/:id',
+  validate(conversationIdParamSchema, 'params'),
+  validate(updateConversationSchema),
+  conversationController.update
+)
+router.get(
+  '/:id/messages',
+  validate(conversationIdParamSchema, 'params'),
+  conversationController.listMessages
+)
+router.post(
+  '/:id/messages',
+  validate(conversationIdParamSchema, 'params'),
+  validate(createMessageSchema),
+  conversationController.addMessage
+)
+
+export default router
