@@ -39,22 +39,22 @@ export function AuthPanel() {
   const displayedError = localError || authError
 
   return (
-    <div className="p-4 sm:p-12 flex flex-col items-center justify-center min-h-[460px] bg-[#09090B] text-[#F4F3EF]">
-      <div className="w-full max-w-md border border-[#27272A] bg-[#141418] p-5 sm:p-8">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#27272A] pb-4">
-          <div className="flex items-center gap-2 font-mono text-sm uppercase tracking-[0.12em] text-[#FF4D1C] whitespace-nowrap">
-            <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
+    <div className="p-4 sm:p-12 flex flex-col items-center justify-center min-h-[460px] bg-[#0E0E12] text-[#F4F3EF]">
+      <div className="w-full max-w-md rounded-xl border border-[#24242A] bg-[#141418] p-5 sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#24242A] pb-4">
+          <div className="flex items-center gap-2 text-sm uppercase tracking-[0.1em] text-[#D4D4D8] font-semibold whitespace-nowrap">
+            <Lock className="h-4 w-4 shrink-0 text-[#A1A1AA]" aria-hidden="true" />
             <span>Support Chat</span>
           </div>
-          <div className="flex border border-[#27272A] font-mono text-[13px] shrink-0">
+          <div className="flex rounded-md border border-[#27272E] p-0.5 text-[13px] shrink-0">
             <button
               type="button"
               onClick={() => {
                 setMode('login')
                 setLocalError(null)
               }}
-              className={`px-3.5 py-1.5 uppercase whitespace-nowrap cursor-pointer ${
-                mode === 'login' ? 'bg-[#FF4D1C] text-[#09090B] font-semibold' : 'text-[#A1A1AA]'
+              className={`rounded px-3.5 py-1 uppercase whitespace-nowrap cursor-pointer ${
+                mode === 'login' ? 'bg-[#F4F3EF] text-[#09090B] font-semibold' : 'text-[#A1A1AA]'
               }`}
             >
               Sign In
@@ -65,9 +65,9 @@ export function AuthPanel() {
                 setMode('register')
                 setLocalError(null)
               }}
-              className={`px-3.5 py-1.5 uppercase whitespace-nowrap cursor-pointer ${
+              className={`rounded px-3.5 py-1 uppercase whitespace-nowrap cursor-pointer ${
                 mode === 'register'
-                  ? 'bg-[#FF4D1C] text-[#09090B] font-semibold'
+                  ? 'bg-[#F4F3EF] text-[#09090B] font-semibold'
                   : 'text-[#A1A1AA]'
               }`}
             >
@@ -153,7 +153,7 @@ export function AuthPanel() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full inline-flex items-center justify-center gap-2 bg-[#FF4D1C] px-5 py-3 text-[15px] font-semibold text-[#09090B] hover:bg-[#F4F3EF] transition-colors disabled:opacity-50 cursor-pointer"
+            className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-[#F4F3EF] px-5 py-3 text-[15px] font-semibold text-[#09090B] hover:bg-white transition-colors disabled:opacity-50 cursor-pointer"
           >
             {mode === 'login' ? (
               <>

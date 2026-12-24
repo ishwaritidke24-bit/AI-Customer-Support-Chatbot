@@ -366,11 +366,14 @@ describe('InteractiveDemoSection (Live Backend Integration)', () => {
     })
     fireEvent.click(screen.getByRole('button', { name: /^Send$/i }))
 
-    await waitFor(() => {
-      expect(
-        screen.getByText(/Scale plan upgrades propagate within 5 minutes\./i)
-      ).toBeInTheDocument()
-    })
+    await waitFor(
+      () => {
+        expect(
+          screen.getByText(/Scale plan upgrades propagate within 5 minutes\./i)
+        ).toBeInTheDocument()
+      },
+      { timeout: 3000 }
+    )
 
     expect(screen.getByText(/Answer based on help info/i)).toBeInTheDocument()
     expect(screen.getByText(/Scale Plan Rate Limits/i)).toBeInTheDocument()

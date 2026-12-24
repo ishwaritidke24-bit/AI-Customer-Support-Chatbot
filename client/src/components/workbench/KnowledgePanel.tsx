@@ -91,16 +91,16 @@ export function KnowledgePanel({ userRole }: KnowledgePanelProps) {
   }
 
   return (
-    <div className="flex flex-col h-full">
-      <div className="flex items-center justify-between border-b border-[#27272A] pb-3">
-        <span className="text-sm uppercase tracking-[0.08em] text-[#FF4D1C] font-semibold">
+    <div className="flex flex-col flex-1 min-h-0">
+      <div className="flex items-center justify-between border-b border-[#24242A] pb-3 shrink-0">
+        <span className="text-sm uppercase tracking-[0.06em] text-[#D4D4D8] font-semibold">
           Help Articles ({articles.length})
         </span>
         {canManage && (
           <button
             type="button"
             onClick={() => setShowCreate((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 border border-[#27272A] px-3 py-1.5 text-[14px] text-[#F4F3EF] hover:border-[#FF4D1C] cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#27272E] bg-[#18181D] px-3 py-1.5 text-[14px] text-[#F4F3EF] hover:border-[#52525B] cursor-pointer"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             <span>{showCreate ? 'Cancel' : 'Add Article'}</span>
@@ -180,22 +180,24 @@ export function KnowledgePanel({ userRole }: KnowledgePanelProps) {
         </form>
       )}
 
-      <div className="mt-3 flex-1 overflow-y-auto space-y-2.5 max-h-[340px]">
+      <div
+        data-lenis-prevent
+        className="mt-3 flex-1 min-h-0 overflow-y-auto space-y-2.5"
+      >
         {loading ? (
           <div className="text-sm text-[#A1A1AA]">Loading help articles...</div>
         ) : articles.length === 0 ? (
-          <div className="border border-[#27272A] bg-[#09090B] p-4 text-sm text-[#A1A1AA] flex items-center gap-2">
+          <div className="rounded-lg border border-[#24242A] bg-[#16161B] p-4 text-sm text-[#A1A1AA] flex items-center gap-2">
             <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>No help articles found.</span>
           </div>
         ) : (
           articles.map((article) => (
-            <div key={article._id} className="border border-[#27272A] bg-[#09090B] p-3.5">
-              <div className="flex items-center justify-between gap-2 font-mono text-[13px] text-[#00E5FF] uppercase">
+            <div key={article._id} className="rounded-lg border border-[#24242A] bg-[#16161B] p-3.5">
+              <div className="flex items-center justify-between gap-2 text-[12px] text-[#A1A1AA] uppercase">
                 <span>{article.category}</span>
-                <span className="text-[#71717A]">{article.slug}</span>
               </div>
-              <div className="mt-1 text-base font-semibold text-[#F4F3EF]">{article.title}</div>
+              <div className="mt-1 text-[15px] font-semibold text-[#F4F3EF]">{article.title}</div>
               <p className="mt-1 text-sm text-[#D4D4D8] line-clamp-2">{article.content}</p>
             </div>
           ))

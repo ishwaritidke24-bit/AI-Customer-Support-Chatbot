@@ -143,10 +143,41 @@ test.describe('Chat Management, Rename, Delete & Isolation (Live Atlas + Gemini)
     await historyList.getByRole('button', { name: /^Save$/i }).click()
     await expect(historyList).toContainText('Greeting History', { timeout: 10000 })
 
-    // Capture screenshot of polished workbench
+    // Capture screenshot of calm polished workbench
     await page.screenshot({ path: 'qa-screenshots/journey-workbench-live.png' })
 
-    // 6. Delete "Greeting History" with confirmation
+    // 6. Test smart scrolling & "Jump to latest" when reading older messages
+    await demo.locator('aside').getByRole('button', { name: /New Chat/i }).click()
+    const scrollTurns = [
+      { msg: 'HIIII', expectReply: /What can I help you with today\?/i },
+      { msg: 'how are you', expectReply: /doing great, thanks for asking/i },
+      { msg: 'what do you do', expectReply: /AI support assistant/i },
+      { msg: 'thank you', expectReply: /You're welcome/i },
+    ]
+    for (const turn of scrollTurns) {
+      await inputEl.fill(turn.msg)
+      await demo.getByRole('button', { name: /^Send$/i }).click()
+      await expect(log).toContainText(turn.expectReply, { timeout: 10000 })
+    }
+    // Scroll to top of message area (reading older messages)
+    const isScrollable = await log.evaluate((el) => el.scrollHeight > el.clientHeight)
+    if (isScrollable) {
+      await log.evaluate((el) => {
+        el.scrollTop = 0
+        el.dispatchEvent(new Event('scroll'))
+      })
+      await page.waitForTimeout(150)
+      await inputEl.fill('cool')
+      await demo.getByRole('button', { name: /^Send$/i }).click()
+      const jumpBtn = demo.getByRole('button', { name: /Jump to latest/i })
+      await expect(jumpBtn).toBeVisible({ timeout: 10000 })
+      const stayedNearTop = await log.evaluate((el) => el.scrollTop < 120)
+      expect(stayedNearTop).toBe(true)
+      await jumpBtn.click()
+      await expect(jumpBtn).toBeHidden()
+    }
+
+    // 7. Delete "Greeting History" with confirmation
     await historyList.getByRole('button', { name: /Actions for Greeting History/i }).click()
     await historyList.getByRole('menuitem', { name: /Delete/i }).click()
     await expect(

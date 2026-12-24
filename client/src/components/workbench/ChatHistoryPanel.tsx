@@ -84,17 +84,17 @@ export function ChatHistoryPanel({
   }
 
   return (
-    <div className="flex flex-col h-full bg-[#09090B]">
-      <div className="p-4 border-b border-[#27272A] space-y-3">
+    <div className="flex flex-col h-full min-h-0 bg-[#0E0E12]">
+      <div className="p-4 border-b border-[#24242A] space-y-3 shrink-0">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="font-mono text-sm uppercase tracking-[0.12em] text-[#F4F3EF] font-semibold">
+          <h3 className="text-sm uppercase tracking-[0.1em] text-[#A1A1AA] font-semibold">
             Recent Chats
           </h3>
           <button
             type="button"
             onClick={onNewChat}
             disabled={creating}
-            className="inline-flex items-center gap-1.5 bg-[#FF4D1C] px-3 py-2 text-[14px] font-semibold text-[#09090B] hover:bg-[#F4F3EF] transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 rounded-md bg-[#F4F3EF] px-3 py-1.5 text-[14px] font-medium text-[#09090B] hover:bg-white transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
           >
             <MessageSquarePlus className="h-4 w-4" aria-hidden="true" />
             <span>{creating ? 'Opening...' : 'New Chat'}</span>
@@ -112,19 +112,20 @@ export function ChatHistoryPanel({
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search chats..."
             aria-label="Search recent chats"
-            className="w-full bg-[#141418] border border-[#27272A] pl-9 pr-3 py-2 text-sm text-[#F4F3EF] placeholder:text-[#71717A] focus:outline-none focus:border-[#FF4D1C]"
+            className="w-full rounded-md bg-[#16161B] border border-[#27272E] pl-9 pr-3 py-2 text-sm text-[#F4F3EF] placeholder:text-[#71717A] focus:outline-none focus:border-[#52525B]"
           />
         </div>
       </div>
 
       <div
-        className="flex-1 overflow-y-auto p-3 space-y-2 max-h-[460px] lg:max-h-[500px]"
+        data-lenis-prevent
+        className="flex-1 min-h-0 overflow-y-auto p-3 space-y-1.5"
         aria-label="Recent chats list"
       >
         {loading ? (
           <div className="p-3 text-sm text-[#A1A1AA]">Loading chats...</div>
         ) : filteredConversations.length === 0 ? (
-          <div className="border border-[#27272A] bg-[#141418] p-4 text-sm text-[#A1A1AA]">
+          <div className="rounded-lg border border-[#24242A] bg-[#141418] p-4 text-sm text-[#A1A1AA]">
             {conversations.length === 0 ? (
               <>
                 No previous chats yet. Click <strong>New Chat</strong> to start.
@@ -144,10 +145,10 @@ export function ChatHistoryPanel({
             return (
               <div
                 key={conv._id}
-                className={`relative border transition-colors ${
+                className={`relative rounded-lg border transition-colors ${
                   isActive
-                    ? 'border-[#FF4D1C] border-l-4 bg-[#141418] text-[#F4F3EF]'
-                    : 'border-[#27272A] bg-[#09090B] text-[#D4D4D8] hover:bg-[#141418]/70 hover:text-[#F4F3EF]'
+                    ? 'border-[#3F3F46] bg-[#1A1A20] text-[#F4F3EF]'
+                    : 'border-transparent bg-transparent text-[#D4D4D8] hover:bg-[#16161B] hover:text-[#F4F3EF]'
                 }`}
               >
                 {isRenaming ? (
@@ -167,20 +168,20 @@ export function ChatHistoryPanel({
                       }}
                       aria-label="Rename conversation title"
                       autoFocus
-                      className="w-full bg-[#09090B] border border-[#FF4D1C] px-2.5 py-1.5 text-[15px] text-[#F4F3EF] focus:outline-none"
+                      className="w-full rounded-md bg-[#0E0E12] border border-[#52525B] px-2.5 py-1.5 text-[15px] text-[#F4F3EF] focus:outline-none focus:border-[#A1A1AA]"
                     />
                     <div className="flex items-center justify-end gap-2">
                       <button
                         type="button"
                         onClick={() => setRenamingId(null)}
-                        className="border border-[#27272A] px-2.5 py-1 text-[13px] text-[#A1A1AA] hover:text-[#F4F3EF] cursor-pointer"
+                        className="rounded-md border border-[#27272E] px-2.5 py-1 text-[13px] text-[#A1A1AA] hover:text-[#F4F3EF] cursor-pointer"
                       >
                         Cancel
                       </button>
                       <button
                         type="submit"
                         disabled={isBusy || !renameValue.trim()}
-                        className="inline-flex items-center gap-1 bg-[#FF4D1C] px-2.5 py-1 text-[13px] font-semibold text-[#09090B] cursor-pointer disabled:opacity-50"
+                        className="inline-flex items-center gap-1 rounded-md bg-[#F4F3EF] px-2.5 py-1 text-[13px] font-medium text-[#09090B] cursor-pointer disabled:opacity-50"
                       >
                         <Check className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Save</span>
@@ -188,7 +189,7 @@ export function ChatHistoryPanel({
                     </div>
                   </form>
                 ) : isConfirmingDelete ? (
-                  <div className="p-3 space-y-2.5 bg-[#141418]">
+                  <div className="p-3 space-y-2.5 rounded-lg bg-[#18181D] border border-[#3F3F46]">
                     <p className="text-[14px] text-[#F4F3EF] leading-snug">
                       Delete this conversation? This cannot be undone.
                     </p>
@@ -197,7 +198,7 @@ export function ChatHistoryPanel({
                         type="button"
                         disabled={isBusy}
                         onClick={() => setConfirmDeleteId(null)}
-                        className="inline-flex items-center gap-1 border border-[#27272A] px-2.5 py-1 text-[13px] text-[#D4D4D8] hover:text-[#F4F3EF] cursor-pointer"
+                        className="inline-flex items-center gap-1 rounded-md border border-[#27272E] px-2.5 py-1 text-[13px] text-[#D4D4D8] hover:text-[#F4F3EF] cursor-pointer"
                       >
                         <X className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Cancel</span>
@@ -206,7 +207,7 @@ export function ChatHistoryPanel({
                         type="button"
                         disabled={isBusy}
                         onClick={() => void confirmDelete(conv._id)}
-                        className="inline-flex items-center gap-1 bg-[#FF4D1C] px-2.5 py-1 text-[13px] font-semibold text-[#09090B] hover:bg-red-500 hover:text-white cursor-pointer disabled:opacity-50"
+                        className="inline-flex items-center gap-1 rounded-md bg-[#DC2626] px-2.5 py-1 text-[13px] font-medium text-white hover:bg-[#B91C1C] cursor-pointer disabled:opacity-50"
                       >
                         <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>{isBusy ? 'Deleting...' : 'Delete'}</span>
@@ -227,10 +228,10 @@ export function ChatHistoryPanel({
                       <div className="text-[15px] font-medium leading-snug line-clamp-2">
                         {conv.title}
                       </div>
-                      <div className="mt-1.5 flex items-center justify-between text-[13px] text-[#A1A1AA]">
+                      <div className="mt-1 flex items-center justify-between text-[13px] text-[#8E8E98]">
                         <span>{formatRelativeDate(conv.lastMessageAt || conv.createdAt)}</span>
                         {isActive && (
-                          <span className="font-mono text-[12px] text-[#FF4D1C] uppercase">
+                          <span className="text-[12px] text-[#D4D4D8] font-medium">
                             Active
                           </span>
                         )}
@@ -242,7 +243,7 @@ export function ChatHistoryPanel({
                       aria-label={`Actions for ${conv.title}`}
                       aria-expanded={isMenuOpen}
                       onClick={() => setMenuOpenId(isMenuOpen ? null : conv._id)}
-                      className="p-1.5 text-[#A1A1AA] hover:text-[#F4F3EF] shrink-0 cursor-pointer"
+                      className="p-1.5 rounded-md text-[#8E8E98] hover:text-[#F4F3EF] hover:bg-[#24242A] shrink-0 cursor-pointer"
                     >
                       <MoreVertical className="h-4 w-4" aria-hidden="true" />
                     </button>
@@ -252,13 +253,13 @@ export function ChatHistoryPanel({
                 {isMenuOpen && !isRenaming && !isConfirmingDelete && (
                   <div
                     role="menu"
-                    className="border-t border-[#27272A] bg-[#09090B] px-2 py-1.5 flex items-center justify-end gap-2"
+                    className="border-t border-[#27272E] bg-[#121216] rounded-b-lg px-2 py-1.5 flex items-center justify-end gap-2"
                   >
                     <button
                       type="button"
                       role="menuitem"
                       onClick={() => startRename(conv)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 text-[13px] text-[#D4D4D8] hover:text-[#F4F3EF] hover:bg-[#141418] cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[13px] text-[#D4D4D8] hover:text-[#F4F3EF] hover:bg-[#222228] cursor-pointer"
                     >
                       <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Rename</span>
@@ -270,7 +271,7 @@ export function ChatHistoryPanel({
                         setMenuOpenId(null)
                         setConfirmDeleteId(conv._id)
                       }}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 text-[13px] text-[#FF4D1C] hover:bg-[#FF4D1C]/15 cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[13px] text-[#F87171] hover:bg-[#DC2626]/15 cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Delete</span>

@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   AlertTriangle,
+  ArrowDown,
   Bot,
   Check,
   Copy,
-  FileCode2,
+  FileText,
   History,
   MessageSquarePlus,
   RotateCcw,
@@ -76,20 +77,6 @@ function getAnswerSourceLabel(status?: EvidenceStatus): string | null {
   }
 }
 
-function getEvidenceBadgeClass(status?: EvidenceStatus): string {
-  switch (status) {
-    case 'sufficient':
-      return 'bg-[#00E5FF]/20 text-[#00E5FF] border border-[#00E5FF]/40'
-    case 'partial':
-      return 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-    case 'insufficient':
-    case 'unavailable':
-      return 'bg-[#FF4D1C]/20 text-[#FF4D1C] border border-[#FF4D1C]/40'
-    default:
-      return 'bg-[#27272A] text-[#A1A1AA]'
-  }
-}
-
 export function InteractiveDemoSection() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuth()
   const reducedMotion = usePrefersReducedMotion()
@@ -116,19 +103,58 @@ export function InteractiveDemoSection() {
     Record<string, 'helpful' | 'not_helpful'>
   >({})
   const [inspectedArticle, setInspectedArticle] = useState<KnowledgeArticleRecord | null>(null)
+  const [hasUnreadBelow, setHasUnreadBelow] = useState(false)
 
   const isSendingRef = useRef(false)
   const creatingConvRef = useRef(false)
-  const messagesEndRef = useRef<HTMLDivElement>(null)
+  const chatScrollRef = useRef<HTMLDivElement>(null)
+  const isNearBottomRef = useRef(true)
+  const forceScrollNextRef = useRef(false)
+
+  const scrollToBottom = useCallback(
+    (instant = false) => {
+      const el = chatScrollRef.current
+      if (!el) return
+      const behavior = instant || reducedMotion ? 'auto' : 'smooth'
+      if (typeof el.scrollTo === 'function') {
+        el.scrollTo({ top: el.scrollHeight, behavior })
+      } else {
+        el.scrollTop = el.scrollHeight
+      }
+      isNearBottomRef.current = true
+      setHasUnreadBelow(false)
+    },
+    [reducedMotion]
+  )
+
+  const handleChatScroll = () => {
+    const el = chatScrollRef.current
+    if (!el) return
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight
+    const nearBottom = distanceFromBottom < 80
+    isNearBottomRef.current = nearBottom
+    if (nearBottom) {
+      setHasUnreadBelow(false)
+    }
+  }
 
   useEffect(() => {
-    if (typeof messagesEndRef.current?.scrollIntoView === 'function') {
-      messagesEndRef.current.scrollIntoView({
-        behavior: reducedMotion ? 'auto' : 'smooth',
-        block: 'nearest',
-      })
+    const el = chatScrollRef.current
+    if (!el) return
+
+    if (messages.length === 0) {
+      el.scrollTop = 0
+      isNearBottomRef.current = true
+      return
     }
-  }, [messages.length, isSending, reducedMotion])
+
+    if (forceScrollNextRef.current || isNearBottomRef.current) {
+      forceScrollNextRef.current = false
+      scrollToBottom()
+    } else {
+      queueMicrotask(() => setHasUnreadBelow(true))
+    }
+  }, [messages.length, isSending, scrollToBottom])
 
   useEffect(() => {
     if (!mobileHistoryOpen) return
@@ -142,6 +168,7 @@ export function InteractiveDemoSection() {
   const loadConversationMessages = useCallback(async (convId: string) => {
     setLoadingMessages(true)
     setErrorBanner(null)
+    forceScrollNextRef.current = true
     try {
       const res = await conversationsApi.getById(convId)
       setMessages(res.messages)
@@ -170,6 +197,7 @@ export function InteractiveDemoSection() {
         if (convRes.conversations.length > 0) {
           const firstId = convRes.conversations[0]._id
           setActiveConversationId(firstId)
+          forceScrollNextRef.current = true
           const msgRes = await conversationsApi.getById(firstId)
           if (!cancelled) {
             setMessages(msgRes.messages)
@@ -216,6 +244,7 @@ export function InteractiveDemoSection() {
       setConversations((prev) => [res.conversation, ...prev])
       setActiveConversationId(res.conversation._id)
       setMessages([])
+      setHasUnreadBelow(false)
       setMobileHistoryOpen(false)
     } catch (err) {
       setErrorBanner(
@@ -250,6 +279,10 @@ export function InteractiveDemoSection() {
 
       setInputValue('')
       setLastFailedPrompt(null)
+      if (isNearBottomRef.current) {
+        forceScrollNextRef.current = true
+      }
+
       const res = await conversationsApi.aiReply(targetConversationId, trimmed)
       setMessages((prev) => [...prev, res.userMessage, res.assistantMessage])
 
@@ -413,7 +446,7 @@ export function InteractiveDemoSection() {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <div className="border border-[#09090B] bg-[#09090B] px-4 py-2.5 font-mono text-sm uppercase tracking-[0.12em] text-[#F4F3EF]">
+            <div className="rounded-md border border-[#D4D3CE] bg-white px-4 py-2 text-sm font-medium text-[#27272A]">
               {isAuthenticated && user
                 ? `Signed in as ${user.name}`
                 : 'Sign in below to start chatting'}
@@ -421,8 +454,8 @@ export function InteractiveDemoSection() {
           </div>
         </div>
 
-        {/* Workbench Container */}
-        <div className="mt-10 border border-[#09090B] bg-[#09090B] text-[#F4F3EF] shadow-[8px_8px_0px_#FF4D1C] sm:shadow-[10px_10px_0px_#FF4D1C] relative">
+        {/* Calm Architectural Workbench Container */}
+        <div className="mt-10 rounded-xl border border-[#24242A] bg-[#0B0B0E] text-[#F4F3EF] shadow-xl overflow-hidden relative">
           {authLoading ? (
             <div className="p-12 text-center text-base text-[#A1A1AA]">
               Loading your account...
@@ -430,9 +463,9 @@ export function InteractiveDemoSection() {
           ) : !isAuthenticated ? (
             <AuthPanel />
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-12 relative">
+            <div className="grid grid-cols-1 lg:grid-cols-12 lg:h-[640px] relative">
               {/* Desktop Recent Chats Sidebar */}
-              <aside className="hidden lg:flex lg:col-span-3 flex-col border-r border-[#27272A]">
+              <aside className="hidden lg:flex lg:col-span-3 flex-col min-h-0 border-r border-[#24242A]">
                 <ChatHistoryPanel
                   conversations={conversations}
                   activeConversationId={activeConversationId}
@@ -449,22 +482,22 @@ export function InteractiveDemoSection() {
               {mobileHistoryOpen && (
                 <div
                   id="mobile-chat-history"
-                  className="lg:hidden absolute inset-0 z-30 bg-[#09090B]/95 flex flex-col"
+                  className="lg:hidden absolute inset-0 z-30 bg-[#0E0E12] flex flex-col min-h-0"
                 >
-                  <div className="flex items-center justify-between border-b border-[#27272A] px-4 py-3">
-                    <span className="font-mono text-sm uppercase tracking-[0.12em] text-[#F4F3EF]">
+                  <div className="flex items-center justify-between border-b border-[#24242A] px-4 py-3 shrink-0">
+                    <span className="text-sm font-semibold uppercase tracking-[0.08em] text-[#F4F3EF]">
                       Chat History
                     </span>
                     <button
                       type="button"
                       onClick={() => setMobileHistoryOpen(false)}
                       aria-label="Close recent chats"
-                      className="border border-[#27272A] p-2 text-[#F4F3EF] hover:border-[#FF4D1C] cursor-pointer"
+                      className="rounded-md border border-[#27272E] p-2 text-[#F4F3EF] hover:border-[#52525B] cursor-pointer"
                     >
                       <X className="h-4 w-4" aria-hidden="true" />
                     </button>
                   </div>
-                  <div className="flex-1 overflow-y-auto">
+                  <div className="flex-1 min-h-0 overflow-hidden">
                     <ChatHistoryPanel
                       conversations={conversations}
                       activeConversationId={activeConversationId}
@@ -480,18 +513,18 @@ export function InteractiveDemoSection() {
               )}
 
               {/* Center: Active Chat Area */}
-              <div className="lg:col-span-5 flex flex-col border-b lg:border-b-0 lg:border-r border-[#27272A] min-h-[480px] lg:min-h-[580px] max-h-[640px]">
+              <div className="lg:col-span-6 flex flex-col min-h-[520px] max-h-[640px] lg:max-h-none lg:min-h-0 border-b lg:border-b-0 lg:border-r border-[#24242A] relative">
                 {/* Chat Header */}
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#27272A] px-4 sm:px-5 py-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#24242A] px-4 sm:px-5 py-3.5 bg-[#0E0E12] shrink-0">
                   <div className="flex items-center gap-2.5 min-w-0 flex-1">
                     <button
                       type="button"
                       onClick={() => setMobileHistoryOpen(true)}
                       aria-controls="mobile-chat-history"
                       aria-expanded={mobileHistoryOpen}
-                      className="lg:hidden inline-flex items-center gap-1.5 border border-[#27272A] px-3 py-2 text-[14px] text-[#F4F3EF] hover:border-[#FF4D1C] cursor-pointer shrink-0"
+                      className="lg:hidden inline-flex items-center gap-1.5 rounded-md border border-[#27272E] bg-[#16161B] px-3 py-1.5 text-[14px] text-[#F4F3EF] hover:border-[#52525B] cursor-pointer shrink-0"
                     >
-                      <History className="h-4 w-4 text-[#FF4D1C]" aria-hidden="true" />
+                      <History className="h-4 w-4 text-[#A1A1AA]" aria-hidden="true" />
                       <span>Recent Chats</span>
                     </button>
 
@@ -505,7 +538,7 @@ export function InteractiveDemoSection() {
                       type="button"
                       onClick={() => void handleNewChat()}
                       disabled={creatingConv || isSending}
-                      className="lg:hidden inline-flex items-center gap-1.5 bg-[#FF4D1C] px-3 py-2 text-[14px] font-semibold text-[#09090B] cursor-pointer disabled:opacity-50"
+                      className="lg:hidden inline-flex items-center gap-1.5 rounded-md bg-[#F4F3EF] px-3 py-1.5 text-[14px] font-medium text-[#09090B] cursor-pointer disabled:opacity-50"
                     >
                       <MessageSquarePlus className="h-4 w-4" aria-hidden="true" />
                       <span>New Chat</span>
@@ -516,9 +549,9 @@ export function InteractiveDemoSection() {
                         type="button"
                         onClick={() => void handleEscalateConversation()}
                         disabled={escalating || isSending}
-                        className="inline-flex items-center gap-1.5 border border-[#FF4D1C]/70 px-3 py-2 text-[14px] text-[#FF4D1C] hover:bg-[#FF4D1C] hover:text-[#09090B] transition-colors cursor-pointer disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 rounded-md border border-[#2E2E36] bg-[#16161B] px-3 py-1.5 text-[14px] text-[#E4E4E7] hover:bg-[#222228] hover:text-white transition-colors cursor-pointer disabled:opacity-50"
                       >
-                        <UserCheck className="h-4 w-4" aria-hidden="true" />
+                        <UserCheck className="h-4 w-4 text-[#A1A1AA]" aria-hidden="true" />
                         <span>{escalating ? 'Creating...' : 'Get More Help'}</span>
                       </button>
                     )}
@@ -528,7 +561,7 @@ export function InteractiveDemoSection() {
                 {errorBanner && (
                   <div
                     role="alert"
-                    className="border-b border-[#FF4D1C] bg-[#FF4D1C]/10 px-5 py-3 text-sm text-[#FF4D1C] flex flex-wrap items-center justify-between gap-3"
+                    className="border-b border-[#7F1D1D] bg-[#450A0A]/50 px-5 py-3 text-sm text-[#FCA5A5] flex flex-wrap items-center justify-between gap-3 shrink-0"
                   >
                     <span>{errorBanner}</span>
                     <div className="flex items-center gap-3 shrink-0">
@@ -536,7 +569,7 @@ export function InteractiveDemoSection() {
                         <button
                           type="button"
                           onClick={() => void sendTextMessage(lastFailedPrompt)}
-                          className="inline-flex items-center gap-1 border border-[#FF4D1C] px-2.5 py-1 text-[13px] text-[#F4F3EF] hover:bg-[#FF4D1C] hover:text-[#09090B] cursor-pointer"
+                          className="inline-flex items-center gap-1 rounded-md border border-[#FCA5A5]/40 px-2.5 py-1 text-[13px] text-[#FEE2E2] hover:bg-[#7F1D1D]/60 cursor-pointer"
                         >
                           <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>Retry</span>
@@ -556,30 +589,33 @@ export function InteractiveDemoSection() {
                   </div>
                 )}
 
-                {/* Messages */}
+                {/* Messages Area */}
                 <div
+                  ref={chatScrollRef}
+                  onScroll={handleChatScroll}
+                  data-lenis-prevent
                   role="log"
                   aria-live="polite"
                   aria-relevant="additions"
                   aria-busy={isSending || loadingMessages}
                   aria-label="Chat messages"
-                  className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5"
+                  className="flex-1 min-h-0 overflow-y-auto p-5 sm:p-6 space-y-5 scroll-smooth"
                 >
                   {loadingMessages ? (
                     <div className="text-base text-[#A1A1AA]">
                       Loading chat history...
                     </div>
                   ) : messages.length === 0 ? (
-                    <div className="space-y-4">
+                    <div className="space-y-5">
                       <div className="flex gap-3.5 justify-start">
                         <div
-                          className="h-9 w-9 shrink-0 border border-[#FF4D1C] bg-[#FF4D1C]/10 flex items-center justify-center text-[#FF4D1C]"
+                          className="h-9 w-9 shrink-0 rounded-lg border border-[#27272E] bg-[#16161B] flex items-center justify-center text-[#D4D4D8]"
                           aria-hidden="true"
                         >
                           <Bot className="h-5 w-5" />
                         </div>
-                        <div className="max-w-[88%] sm:max-w-[85%] border border-[#27272A] bg-[#141418] p-4 text-base text-[#F4F3EF] leading-relaxed">
-                          <div className="mb-1.5 text-[13px] font-medium text-[#A1A1AA]">
+                        <div className="max-w-[88%] sm:max-w-[85%] rounded-xl border border-[#24242A] bg-[#141418] p-4 text-base text-[#F4F3EF] leading-relaxed">
+                          <div className="mb-1.5 text-[13px] font-medium text-[#8E8E98]">
                             Kairo Cloud Support
                           </div>
                           <p>
@@ -588,19 +624,19 @@ export function InteractiveDemoSection() {
                         </div>
                       </div>
 
-                      <div className="pl-12 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div className="pl-0 sm:pl-12 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         {SUGGESTED_QUESTIONS.map((item) => (
                           <button
                             key={item.question}
                             type="button"
                             disabled={isSending}
                             onClick={() => void sendTextMessage(item.question)}
-                            className="text-left border border-[#27272A] bg-[#141418] p-3 hover:border-[#FF4D1C] transition-colors cursor-pointer disabled:opacity-50"
+                            className="text-left rounded-lg border border-[#24242A] bg-[#141418] p-3.5 hover:border-[#52525B] hover:bg-[#1A1A20] transition-colors cursor-pointer disabled:opacity-50"
                           >
-                            <div className="text-[12px] font-mono uppercase tracking-[0.08em] text-[#FF4D1C]">
+                            <div className="text-[12px] font-medium uppercase tracking-[0.06em] text-[#A1A1AA]">
                               {item.category}
                             </div>
-                            <div className="mt-1 text-[15px] text-[#E4E4E7] leading-snug">
+                            <div className="mt-1 text-[15px] text-[#F4F3EF] leading-snug">
                               {item.question}
                             </div>
                           </button>
@@ -623,7 +659,7 @@ export function InteractiveDemoSection() {
                         >
                           {!isUser && (
                             <div
-                              className="h-9 w-9 shrink-0 border border-[#FF4D1C] bg-[#FF4D1C]/10 flex items-center justify-center text-[#FF4D1C]"
+                              className="h-9 w-9 shrink-0 rounded-lg border border-[#27272E] bg-[#16161B] flex items-center justify-center text-[#D4D4D8]"
                               aria-hidden="true"
                             >
                               <Bot className="h-5 w-5" />
@@ -631,17 +667,13 @@ export function InteractiveDemoSection() {
                           )}
 
                           <div
-                            className={`max-w-[88%] sm:max-w-[84%] border p-4 text-base leading-relaxed ${
+                            className={`max-w-[88%] sm:max-w-[82%] rounded-xl border p-4 text-base leading-[1.65] ${
                               isUser
-                                ? 'border-[#F4F3EF] bg-[#F4F3EF] text-[#09090B]'
-                                : 'border-[#27272A] bg-[#141418] text-[#F4F3EF]'
+                                ? 'border-[#3F3F46] bg-[#23232A] text-[#F4F3EF]'
+                                : 'border-[#24242A] bg-[#141418] text-[#E4E4E7]'
                             }`}
                           >
-                            <div
-                              className={`mb-1.5 flex items-center justify-between gap-4 text-[13px] ${
-                                isUser ? 'text-[#52525B]' : 'text-[#A1A1AA]'
-                              }`}
-                            >
+                            <div className="mb-1.5 flex items-center justify-between gap-4 text-[13px] text-[#8E8E98]">
                               <span className="font-medium">
                                 {isUser ? 'You' : 'Kairo AI'}
                               </span>
@@ -656,26 +688,22 @@ export function InteractiveDemoSection() {
 
                             {!isUser && !isGreetingOnly && sourceLabel && (
                               <div className="mt-3 flex flex-wrap items-center gap-2">
-                                <span
-                                  className={`px-2.5 py-1 text-[13px] ${getEvidenceBadgeClass(
-                                    evidenceStatus
-                                  )}`}
-                                >
+                                <span className="rounded-md border border-[#27272E] bg-[#1A1A20] px-2.5 py-1 text-[13px] text-[#A1A1AA]">
                                   {sourceLabel}
                                 </span>
                               </div>
                             )}
 
                             {!isUser && citations.length > 0 && (
-                              <div className="mt-3 flex flex-wrap gap-2">
+                              <div className="mt-2.5 flex flex-wrap gap-2">
                                 {citations.map((c) => (
                                   <button
                                     key={c.articleId}
                                     type="button"
                                     onClick={() => void handleSelectCitation(c.articleId)}
-                                    className="inline-flex items-center gap-1.5 border border-[#00E5FF]/35 bg-[#00E5FF]/10 px-3 py-1.5 text-[14px] text-[#00E5FF] hover:bg-[#00E5FF]/20 transition-colors cursor-pointer"
+                                    className="inline-flex items-center gap-1.5 rounded-md border border-[#2E2E36] bg-[#18181D] px-3 py-1.5 text-[14px] text-[#D4D4D8] hover:border-[#52525B] hover:text-white transition-colors cursor-pointer"
                                   >
-                                    <FileCode2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                    <FileText className="h-4 w-4 shrink-0 text-[#A1A1AA]" aria-hidden="true" />
                                     <span>Source: {c.title}</span>
                                   </button>
                                 ))}
@@ -683,7 +711,7 @@ export function InteractiveDemoSection() {
                             )}
 
                             {!isUser && (
-                              <div className="mt-3 pt-2.5 border-t border-[#27272A] flex flex-wrap items-center justify-between gap-2 text-[13px] text-[#A1A1AA]">
+                              <div className="mt-3 pt-2.5 border-t border-[#24242A] flex flex-wrap items-center justify-between gap-2 text-[13px] text-[#8E8E98]">
                                 <button
                                   type="button"
                                   onClick={() => void handleCopyMessage(msg._id, msg.content)}
@@ -691,8 +719,8 @@ export function InteractiveDemoSection() {
                                 >
                                   {copiedMessageId === msg._id ? (
                                     <>
-                                      <Check className="h-3.5 w-3.5 text-[#00E5FF]" aria-hidden="true" />
-                                      <span className="text-[#00E5FF]">Copied</span>
+                                      <Check className="h-3.5 w-3.5 text-[#34D399]" aria-hidden="true" />
+                                      <span className="text-[#34D399]">Copied</span>
                                     </>
                                   ) : (
                                     <>
@@ -712,10 +740,10 @@ export function InteractiveDemoSection() {
                                         [msg._id]: 'helpful',
                                       }))
                                     }
-                                    className={`inline-flex items-center gap-1 px-2 py-0.5 border cursor-pointer ${
+                                    className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 border cursor-pointer ${
                                       feedbackByMessageId[msg._id] === 'helpful'
-                                        ? 'border-[#00E5FF] text-[#00E5FF]'
-                                        : 'border-[#27272A] hover:text-[#F4F3EF]'
+                                        ? 'border-[#52525B] bg-[#22222A] text-[#F4F3EF]'
+                                        : 'border-[#27272E] hover:text-[#F4F3EF]'
                                     }`}
                                   >
                                     <ThumbsUp className="h-3 w-3" aria-hidden="true" />
@@ -730,10 +758,10 @@ export function InteractiveDemoSection() {
                                         [msg._id]: 'not_helpful',
                                       }))
                                     }
-                                    className={`inline-flex items-center gap-1 px-2 py-0.5 border cursor-pointer ${
+                                    className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 border cursor-pointer ${
                                       feedbackByMessageId[msg._id] === 'not_helpful'
-                                        ? 'border-[#FF4D1C] text-[#FF4D1C]'
-                                        : 'border-[#27272A] hover:text-[#F4F3EF]'
+                                        ? 'border-[#52525B] bg-[#22222A] text-[#F4F3EF]'
+                                        : 'border-[#27272E] hover:text-[#F4F3EF]'
                                     }`}
                                   >
                                     <ThumbsDown className="h-3 w-3" aria-hidden="true" />
@@ -746,7 +774,7 @@ export function InteractiveDemoSection() {
 
                           {isUser && (
                             <div
-                              className="h-9 w-9 shrink-0 border border-[#27272A] bg-[#141418] flex items-center justify-center text-[#F4F3EF]"
+                              className="h-9 w-9 shrink-0 rounded-lg border border-[#2E2E36] bg-[#1C1C22] flex items-center justify-center text-[#D4D4D8]"
                               aria-hidden="true"
                             >
                               <User className="h-5 w-5" />
@@ -760,38 +788,51 @@ export function InteractiveDemoSection() {
                   {isSending && (
                     <div className="flex items-center gap-2.5 text-[15px] text-[#A1A1AA]">
                       <span
-                        className={`h-2.5 w-2.5 bg-[#FF4D1C] ${
-                          reducedMotion ? '' : 'animate-ping'
+                        className={`h-2 w-2 rounded-full bg-[#A1A1AA] ${
+                          reducedMotion ? '' : 'animate-pulse'
                         }`}
                         aria-hidden="true"
                       />
                       <span>Finding an answer...</span>
                     </div>
                   )}
-                  <div ref={messagesEndRef} />
                 </div>
 
+                {/* Jump to latest control when reading older messages */}
+                {hasUnreadBelow && messages.length > 0 && (
+                  <div className="absolute bottom-20 left-1/2 -translate-x-1/2 z-20">
+                    <button
+                      type="button"
+                      onClick={() => scrollToBottom()}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#3F3F46] bg-[#1C1C22] px-4 py-2 text-[13px] font-medium text-[#F4F3EF] shadow-lg hover:bg-[#27272F] transition-colors cursor-pointer"
+                    >
+                      <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Jump to latest</span>
+                    </button>
+                  </div>
+                )}
+
                 {showEscalationBanner && (
-                  <div className="border-t border-[#FF4D1C]/50 bg-[#FF4D1C]/10 px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3 text-sm">
-                    <span className="flex items-center gap-2 text-[#FF4D1C]">
-                      <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <div className="border-t border-[#27272E] bg-[#141418] px-4 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-3 text-sm shrink-0">
+                    <span className="flex items-center gap-2 text-[#D4D4D8]">
+                      <AlertTriangle className="h-4 w-4 shrink-0 text-[#A1A1AA]" aria-hidden="true" />
                       <span>Need extra help? You can raise a support request.</span>
                     </span>
                     <button
                       type="button"
                       onClick={() => void handleEscalateConversation()}
                       disabled={escalating}
-                      className="border border-[#FF4D1C] px-3 py-1.5 text-[14px] text-[#F4F3EF] hover:bg-[#FF4D1C] hover:text-[#09090B] cursor-pointer whitespace-nowrap"
+                      className="rounded-md border border-[#3F3F46] bg-[#1E1E24] px-3 py-1.5 text-[14px] text-[#F4F3EF] hover:bg-[#2A2A32] cursor-pointer whitespace-nowrap"
                     >
                       {escalating ? 'Submitting...' : 'Raise a Support Request'}
                     </button>
                   </div>
                 )}
 
-                {/* Input Bar */}
+                {/* Input Bar anchored at bottom */}
                 <form
                   onSubmit={handleSendMessage}
-                  className="border-t border-[#27272A] p-4 flex items-center gap-3 bg-[#09090B]"
+                  className="border-t border-[#24242A] p-4 flex items-center gap-3 bg-[#0E0E12] shrink-0"
                 >
                   <input
                     type="text"
@@ -799,12 +840,12 @@ export function InteractiveDemoSection() {
                     onChange={(e) => setInputValue(e.target.value)}
                     placeholder="Ask a support question..."
                     aria-label="Send a customer support message"
-                    className="flex-1 bg-[#141418] border border-[#27272A] px-4 py-3 text-base text-[#F4F3EF] placeholder:text-[#71717A] focus:outline-none focus:border-[#FF4D1C]"
+                    className="flex-1 rounded-lg bg-[#16161B] border border-[#27272E] px-4 py-3 text-base text-[#F4F3EF] placeholder:text-[#71717A] focus:outline-none focus:border-[#52525B]"
                   />
                   <button
                     type="submit"
                     disabled={isSending || !inputValue.trim()}
-                    className="inline-flex items-center gap-2 bg-[#FF4D1C] px-5 py-3 text-[15px] font-semibold text-[#09090B] hover:bg-[#F4F3EF] transition-colors disabled:opacity-40 cursor-pointer"
+                    className="inline-flex items-center gap-2 rounded-lg bg-[#F4F3EF] px-5 py-3 text-[15px] font-semibold text-[#09090B] hover:bg-white transition-colors disabled:opacity-40 cursor-pointer"
                   >
                     <span>{isSending ? 'Sending...' : 'Send'}</span>
                     <Send className="h-4 w-4" aria-hidden="true" />
@@ -813,15 +854,15 @@ export function InteractiveDemoSection() {
               </div>
 
               {/* Right: Support Requests & Help Articles */}
-              <div className="lg:col-span-4 p-5 sm:p-6 flex flex-col bg-[#141418] min-h-[420px] lg:min-h-[580px]">
-                <div className="flex border-b border-[#27272A] mb-5 text-[15px] font-medium">
+              <div className="lg:col-span-3 p-5 flex flex-col min-h-[380px] lg:min-h-0 bg-[#121216]">
+                <div className="flex border-b border-[#24242A] mb-4 text-[14px] font-medium shrink-0">
                   <button
                     type="button"
                     onClick={() => setInspectorTab('tickets')}
-                    className={`px-4 py-2.5 border-b-2 transition-colors cursor-pointer ${
+                    className={`px-3.5 py-2.5 border-b-2 transition-colors cursor-pointer ${
                       inspectorTab === 'tickets'
-                        ? 'border-[#FF4D1C] text-[#F4F3EF]'
-                        : 'border-transparent text-[#A1A1AA] hover:text-[#F4F3EF]'
+                        ? 'border-[#F4F3EF] text-[#F4F3EF]'
+                        : 'border-transparent text-[#8E8E98] hover:text-[#F4F3EF]'
                     }`}
                   >
                     Support Requests
@@ -829,10 +870,10 @@ export function InteractiveDemoSection() {
                   <button
                     type="button"
                     onClick={() => setInspectorTab('knowledge')}
-                    className={`px-4 py-2.5 border-b-2 transition-colors cursor-pointer ${
+                    className={`px-3.5 py-2.5 border-b-2 transition-colors cursor-pointer ${
                       inspectorTab === 'knowledge'
-                        ? 'border-[#FF4D1C] text-[#F4F3EF]'
-                        : 'border-transparent text-[#A1A1AA] hover:text-[#F4F3EF]'
+                        ? 'border-[#F4F3EF] text-[#F4F3EF]'
+                        : 'border-transparent text-[#8E8E98] hover:text-[#F4F3EF]'
                     }`}
                   >
                     Help Articles
@@ -853,23 +894,23 @@ export function InteractiveDemoSection() {
                     }
                   />
                 ) : (
-                  <div className="flex flex-col flex-1 gap-3">
+                  <div className="flex flex-col flex-1 min-h-0 gap-3">
                     {inspectedArticle && (
-                      <div className="border border-[#00E5FF]/50 bg-[#09090B] p-4 space-y-2">
-                        <div className="flex items-center justify-between text-[13px] text-[#00E5FF] uppercase font-mono">
+                      <div className="rounded-lg border border-[#3F3F46] bg-[#18181D] p-3.5 space-y-2 shrink-0">
+                        <div className="flex items-center justify-between text-[13px] text-[#A1A1AA]">
                           <span>Article Details • {inspectedArticle.category}</span>
                           <button
                             type="button"
                             onClick={() => setInspectedArticle(null)}
-                            className="underline text-[#A1A1AA] cursor-pointer"
+                            className="underline text-[#D4D4D8] cursor-pointer"
                           >
                             Close
                           </button>
                         </div>
-                        <div className="text-base font-semibold text-[#F4F3EF]">
+                        <div className="text-[15px] font-semibold text-[#F4F3EF]">
                           {inspectedArticle.title}
                         </div>
-                        <p className="text-[15px] text-[#D4D4D8] whitespace-pre-line leading-relaxed">
+                        <p className="text-sm text-[#D4D4D8] whitespace-pre-line leading-relaxed">
                           {inspectedArticle.content}
                         </p>
                       </div>

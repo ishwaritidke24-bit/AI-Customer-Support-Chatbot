@@ -78,16 +78,16 @@ export function TicketsPanel({
   }
 
   return (
-    <div className="flex flex-col h-full">
-      <div className="flex items-center justify-between border-b border-[#27272A] pb-3">
-        <span className="text-sm uppercase tracking-[0.08em] text-[#FF4D1C] font-semibold">
+    <div className="flex flex-col flex-1 min-h-0">
+      <div className="flex items-center justify-between border-b border-[#24242A] pb-3 shrink-0">
+        <span className="text-sm uppercase tracking-[0.06em] text-[#D4D4D8] font-semibold">
           Support Requests ({tickets.length})
         </span>
         {activeConversationId && (
           <button
             type="button"
             onClick={() => setShowForm((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 border border-[#27272A] px-3 py-1.5 text-[14px] text-[#F4F3EF] hover:border-[#FF4D1C] cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#27272E] bg-[#18181D] px-3 py-1.5 text-[14px] text-[#F4F3EF] hover:border-[#52525B] cursor-pointer"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             <span>{showForm ? 'Cancel' : 'Raise Request'}</span>
@@ -155,31 +155,34 @@ export function TicketsPanel({
           <button
             type="submit"
             disabled={submitting}
-            className="w-full bg-[#FF4D1C] py-2.5 text-[15px] font-semibold text-[#09090B] hover:bg-[#F4F3EF] transition-colors disabled:opacity-50 cursor-pointer"
+            className="w-full rounded-md bg-[#F4F3EF] py-2.5 text-[15px] font-semibold text-[#09090B] hover:bg-white transition-colors disabled:opacity-50 cursor-pointer"
           >
             {submitting ? 'Submitting...' : 'Submit Request'}
           </button>
         </form>
       )}
 
-      <div className="mt-4 flex-1 overflow-y-auto space-y-3 max-h-[380px]">
+      <div
+        data-lenis-prevent
+        className="mt-4 flex-1 min-h-0 overflow-y-auto space-y-3"
+      >
         {loading ? (
           <div className="text-sm text-[#A1A1AA]">Loading support requests...</div>
         ) : tickets.length === 0 ? (
-          <div className="border border-[#27272A] bg-[#09090B] p-4 text-sm text-[#A1A1AA] flex items-center gap-2.5">
+          <div className="rounded-lg border border-[#24242A] bg-[#16161B] p-4 text-sm text-[#A1A1AA] flex items-center gap-2.5">
             <Ticket className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>No support requests yet.</span>
           </div>
         ) : (
           tickets.map((t) => (
-            <div key={t._id} className="border border-[#27272A] bg-[#09090B] p-4 space-y-2">
+            <div key={t._id} className="rounded-lg border border-[#24242A] bg-[#16161B] p-4 space-y-2">
               <div className="flex items-center justify-between gap-2 font-mono text-sm">
-                <span className="text-[#00E5FF] font-semibold">{t.ticketNumber}</span>
+                <span className="text-[#E4E4E7] font-semibold">{t.ticketNumber}</span>
                 <div className="flex items-center gap-1.5">
-                  <span className="uppercase text-[13px] px-2 py-0.5 border border-[#27272A] text-[#A1A1AA]">
+                  <span className="rounded uppercase text-[12px] px-2 py-0.5 border border-[#27272E] text-[#A1A1AA]">
                     {t.category}
                   </span>
-                  <span className="uppercase text-[13px] px-2 py-0.5 border border-[#27272A] text-[#D4D4D8]">
+                  <span className="rounded uppercase text-[12px] px-2 py-0.5 border border-[#27272E] text-[#D4D4D8]">
                     {t.priority}
                   </span>
                 </div>
@@ -197,7 +200,7 @@ export function TicketsPanel({
                       void handleStatusChange(t._id, e.target.value as TicketStatus)
                     }
                     aria-label={`Status for ticket ${t.ticketNumber}`}
-                    className="bg-[#141418] border border-[#27272A] px-2.5 py-1 text-[13px] text-[#F4F3EF] uppercase"
+                    className="rounded bg-[#121216] border border-[#27272E] px-2.5 py-1 text-[13px] text-[#F4F3EF] uppercase"
                   >
                     {STATUS_OPTIONS.map((opt) => (
                       <option key={opt} value={opt}>
@@ -207,12 +210,12 @@ export function TicketsPanel({
                   </select>
                 ) : (
                   <span
-                    className={`px-2.5 py-0.5 uppercase font-semibold text-[13px] ${
+                    className={`rounded px-2.5 py-0.5 uppercase font-medium text-[12px] ${
                       t.status === 'escalated'
-                        ? 'bg-[#FF4D1C] text-[#09090B]'
+                        ? 'bg-[#3F3F46] text-[#F4F3EF]'
                         : t.status === 'resolved'
-                        ? 'bg-[#00E5FF]/20 text-[#00E5FF]'
-                        : 'bg-[#27272A] text-[#F4F3EF]'
+                        ? 'bg-[#064E3B]/60 text-[#6EE7B7]'
+                        : 'bg-[#27272E] text-[#D4D4D8]'
                     }`}
                   >
                     {t.status}
