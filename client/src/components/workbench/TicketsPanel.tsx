@@ -81,7 +81,7 @@ export function TicketsPanel({
     <div className="flex flex-col h-full">
       <div className="flex items-center justify-between border-b border-[#27272A] pb-3 font-mono text-xs">
         <span className="uppercase tracking-[0.14em] text-[#FF4D1C]">
-          Support Tickets ({tickets.length})
+          Support Requests ({tickets.length})
         </span>
         {activeConversationId && (
           <button
@@ -90,7 +90,7 @@ export function TicketsPanel({
             className="inline-flex items-center gap-1 border border-[#27272A] px-2.5 py-1 text-[11px] uppercase text-[#F4F3EF] hover:border-[#FF4D1C] cursor-pointer"
           >
             <Plus className="h-3 w-3" aria-hidden="true" />
-            <span>{showForm ? 'Cancel' : 'New Ticket'}</span>
+            <span>{showForm ? 'Cancel' : 'Raise Request'}</span>
           </button>
         )}
       </div>
@@ -157,18 +157,18 @@ export function TicketsPanel({
             disabled={submitting}
             className="w-full bg-[#FF4D1C] py-2 font-mono text-xs uppercase tracking-[0.14em] text-[#09090B] font-semibold hover:bg-[#F4F3EF] transition-colors disabled:opacity-50 cursor-pointer"
           >
-            {submitting ? 'Creating...' : 'Submit Ticket'}
+            {submitting ? 'Submitting...' : 'Submit Request'}
           </button>
         </form>
       )}
 
       <div className="mt-4 flex-1 overflow-y-auto space-y-3 max-h-[340px]">
         {loading ? (
-          <div className="font-mono text-xs text-[#A1A1AA]">Loading tickets...</div>
+          <div className="font-mono text-xs text-[#A1A1AA]">Loading support requests...</div>
         ) : tickets.length === 0 ? (
           <div className="border border-[#27272A] bg-[#09090B] p-4 font-mono text-xs text-[#71717A] flex items-center gap-2">
             <Ticket className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>No tickets created yet.</span>
+            <span>No support requests yet.</span>
           </div>
         ) : (
           tickets.map((t) => (

@@ -109,7 +109,7 @@ describe('InteractiveDemoSection (Live Backend Integration)', () => {
       </AuthProvider>
     )
 
-    expect(screen.getByText(/Protected Workbench/i)).toBeInTheDocument()
+    expect(screen.getByText(/Support Chat/i)).toBeInTheDocument()
 
     fireEvent.change(screen.getByLabelText(/Email Address/i), {
       target: { value: 'alice@example.com' },
@@ -117,7 +117,7 @@ describe('InteractiveDemoSection (Live Backend Integration)', () => {
     fireEvent.change(screen.getByLabelText(/Password/i), {
       target: { value: 'Password123!' },
     })
-    fireEvent.click(screen.getByRole('button', { name: /Sign In to Workbench/i }))
+    fireEvent.click(screen.getByRole('button', { name: /Sign In to Chat/i }))
 
     await waitFor(() => {
       expect(screen.getByText(/Previous question/i)).toBeInTheDocument()
@@ -293,9 +293,9 @@ describe('InteractiveDemoSection (Live Backend Integration)', () => {
       ).toBeInTheDocument()
     })
 
-    expect(screen.getByText(/EVIDENCE: sufficient/i)).toBeInTheDocument()
+    expect(screen.getByText(/Answer based on help info/i)).toBeInTheDocument()
     expect(screen.getByText(/Scale Plan Rate Limits/i)).toBeInTheDocument()
-    expect(screen.getByText(/Human escalation recommended/i)).toBeInTheDocument()
+    expect(screen.getByText(/Need extra help\?/i)).toBeInTheDocument()
 
     // Click citation to inspect full KB article
     fireEvent.click(screen.getByRole('button', { name: /Scale Plan Rate Limits/i }))
@@ -305,16 +305,16 @@ describe('InteractiveDemoSection (Live Backend Integration)', () => {
       ).toBeInTheDocument()
     })
 
-    // Switch back to Tickets tab and create a ticket via TicketsPanel
-    fireEvent.click(screen.getByRole('button', { name: /^Tickets$/i }))
-    fireEvent.click(screen.getByRole('button', { name: /New Ticket/i }))
+    // Switch back to Support Requests tab and create a ticket via TicketsPanel
+    fireEvent.click(screen.getByRole('button', { name: /^Support Requests$/i }))
+    fireEvent.click(screen.getByRole('button', { name: /Raise Request/i }))
     fireEvent.change(screen.getByLabelText(/Ticket subject/i), {
       target: { value: 'New Ticket' },
     })
     fireEvent.change(screen.getByLabelText(/Ticket description/i), {
       target: { value: 'Need follow-up' },
     })
-    fireEvent.click(screen.getByRole('button', { name: /Submit Ticket/i }))
+    fireEvent.click(screen.getByRole('button', { name: /Submit Request/i }))
 
     await waitFor(() => {
       expect(screen.getByText('KAI-1002')).toBeInTheDocument()

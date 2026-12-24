@@ -6,35 +6,35 @@ import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion'
 const WORKFLOW_STAGES = [
   {
     step: '01',
-    name: 'Ingest & Normalize',
-    tag: 'CHANNEL_INGEST',
+    name: 'Open the Chat',
+    tag: 'STEP 1',
     summary:
-      'Captures customer messages, account metadata, and session context into a unified conversation thread.',
-    payload: '{ channel: "web_widget", locale: "en-US", sentiment: "urgent" }',
+      'Sign in and open the support chat. Type your question just like you would message a friend.',
+    payload: 'Example: "How do I update my billing details?"',
   },
   {
     step: '02',
-    name: 'Knowledge Retrieval',
-    tag: 'RAG_GROUNDING',
+    name: 'Find Helpful Info',
+    tag: 'STEP 2',
     summary:
-      'Queries your indexed product docs, release notes, and billing policies to prevent hallucinated answers.',
-    payload: 'matched_docs: ["kb/sso-saml-setup.md", "kb/api-quotas.md"] (score: 0.94)',
+      'Our assistant checks available help articles to find verified information that matches your question.',
+    payload: 'Checks our Help Articles automatically',
   },
   {
     step: '03',
-    name: 'Policy & Action Reasoner',
-    tag: 'INTENT_ROUTER',
+    name: 'Get a Clear Answer',
+    tag: 'STEP 3',
     summary:
-      'Determines whether the query can be resolved autonomously, requires a support ticket, or triggers escalation.',
-    payload: 'decision: "RESPOND_AND_TICKET" | confidence: 0.91 | pii_redacted: true',
+      'You receive an easy-to-read reply along with links to the help articles used to answer you.',
+    payload: 'Includes the source article so you can double-check',
   },
   {
     step: '04',
-    name: 'Resolve or Escalate',
-    tag: 'EXECUTION_LOOP',
+    name: 'Raise a Request',
+    tag: 'STEP 4',
     summary:
-      'Delivers a cited reply to the customer or hands off a structured diagnostic brief to an on-call specialist.',
-    payload: 'ticket_id: "#KAI-4092" | escalated_to: "tier2-billing" | sla: "15m"',
+      'Still need help? Create a support request with one click so our team can follow up on your issue.',
+    payload: 'Tracks your request number & current status',
   },
 ]
 
@@ -101,16 +101,16 @@ export function HowItWorksSection() {
           <div>
             <SectionIndex index="04" label="How It Works" theme="light" />
             <h2 className="mt-8 text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-[-0.03em] leading-[1.02]">
-              Four deterministic{' '}
-              <span className="font-serif italic font-normal text-[#FF4D1C]">stages</span>
+              Four simple{' '}
+              <span className="font-serif italic font-normal text-[#FF4D1C]">steps</span>
               <br />
-              per conversation.
+              to get help.
             </h2>
           </div>
 
           <p className="max-w-md text-sm sm:text-base text-[#52525B] leading-relaxed">
-            Scroll through the pipeline to inspect how Kairo transforms raw customer
-            messages into grounded answers and structured tickets.
+            From asking your first question to getting a follow-up request, here is how
+            Kairo helps you solve problems faster.
           </p>
         </div>
 
@@ -135,7 +135,7 @@ export function HowItWorksSection() {
                 type="button"
                 aria-pressed={isActive}
                 onClick={() => selectStage(i)}
-                className={`border p-6 text-left transition-all duration-300 cursor-pointer flex flex-col justify-between min-h-[270px] ${
+                className={`border p-6 text-left transition-all duration-300 cursor-pointer flex flex-col justify-between min-h-[260px] ${
                   isActive
                     ? 'border-[#09090B] bg-[#09090B] text-[#F4F3EF] -translate-y-1 shadow-[6px_6px_0px_#FF4D1C]'
                     : isPassed
@@ -145,9 +145,9 @@ export function HowItWorksSection() {
               >
                 <div>
                   <div className="flex items-center justify-between font-mono text-xs">
-                    <span className="text-[#FF4D1C] font-semibold">STAGE {stage.step}</span>
+                    <span className="text-[#FF4D1C] font-semibold">{stage.tag}</span>
                     <span className={isActive ? 'text-[#71717A]' : 'text-[#52525B]'}>
-                      {stage.tag}
+                      {stage.step} / 04
                     </span>
                   </div>
 
@@ -162,7 +162,7 @@ export function HowItWorksSection() {
                 </div>
 
                 <div
-                  className={`mt-6 border-t pt-3 font-mono text-[11px] break-all ${
+                  className={`mt-6 border-t pt-3 font-mono text-[11px] ${
                     isActive
                       ? 'border-[#27272A] text-[#00E5FF]'
                       : 'border-[#D4D3CE] text-[#52525B]'

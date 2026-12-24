@@ -7,36 +7,36 @@ import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion'
 const FAILURE_MODES = [
   {
     id: 'entropy',
-    code: 'ERR_01',
-    title: 'Queue Entropy',
+    code: '01',
+    title: 'Long Wait Times',
     metric: '48h+',
-    metricLabel: 'Median First Response',
+    metricLabel: 'Typical Email Wait',
     description:
-      'Support tickets arrive across email, chat, and web forms without semantic triage. Urgent billing failures sit behind routine password questions.',
+      'Can’t get a reply without waiting days? Sending an email or filling out a form often leaves you stuck in a slow queue.',
     icon: Clock,
-    fragment: 'Ticket #88412 • Status: Unassigned • Priority: Unknown • Wait: 19h 42m',
+    fragment: 'Question: "Can I get a quick answer right now?"',
   },
   {
     id: 'amnesia',
-    code: 'ERR_02',
-    title: 'Context Amnesia',
-    metric: '3.4x',
-    metricLabel: 'Repeated Explanations',
+    code: '02',
+    title: 'Repeating Yourself',
+    metric: '3x',
+    metricLabel: 'Same Details Repeated',
     description:
-      'Every handoff strips away diagnostic history. Customers are forced to re-paste account IDs, screenshots, and error traces to each new agent.',
+      'Tired of explaining your issue over and over? Traditional support makes you repeat your details every time you talk to someone new.',
     icon: Repeat,
-    fragment: 'Agent_03: "Could you please share your workspace ID and invoice number again?"',
+    fragment: 'Question: "Why do I have to explain this again?"',
   },
   {
     id: 'deadend',
-    code: 'ERR_03',
-    title: 'Scripted Dead-Ends',
-    metric: '67%',
-    metricLabel: 'Bot Abandonment Rate',
+    code: '03',
+    title: 'Searching Long Pages',
+    metric: '0%',
+    metricLabel: 'Fun Reading Manuals',
     description:
-      'Legacy decision-tree chatbots match rigid keywords instead of intent. When a question falls outside the script, they loop or drop the session.',
+      'Can’t find the answer you’re looking for? Digging through dozens of long help articles just to solve one simple problem wastes your time.',
     icon: AlertTriangle,
-    fragment: 'LegacyBot: "I didn’t understand that. Select [1] Billing [2] Account [3] Main Menu"',
+    fragment: 'Question: "Where is the exact answer I need?"',
   },
 ]
 
@@ -110,17 +110,16 @@ export function ProblemSection() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
           {/* Left editorial narrative */}
           <div className="lg:col-span-5">
-            <SectionIndex index="02" label="The Friction" theme="light" />
+            <SectionIndex index="02" label="Why Support Feels Hard" theme="light" />
 
             <h2 className="mt-8 text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-[-0.03em] leading-[1.02]">
-              Traditional support{' '}
-              <span className="font-serif italic font-normal text-[#FF4D1C]">breaks</span>{' '}
-              at scale.
+              Support shouldn&apos;t be{' '}
+              <span className="font-serif italic font-normal text-[#FF4D1C]">complicated.</span>
             </h2>
 
             <p className="mt-6 text-base sm:text-lg text-[#52525B] leading-relaxed">
-              Most support stacks were built as passive inboxes, not resolution engines.
-              As ticket volume grows, latency compounds and customer trust erodes.
+              Getting help with a simple question shouldn&apos;t mean waiting days for a reply
+              or reading through pages of documentation.
             </p>
 
             {/* Desktop scroll indicator steps */}

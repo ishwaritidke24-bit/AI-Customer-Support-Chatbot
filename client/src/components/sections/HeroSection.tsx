@@ -121,20 +121,19 @@ export function HeroSection() {
         className="relative z-10 mx-auto w-full max-w-[1440px] px-6 md:px-12 my-auto pt-8"
       >
         <div className="hero-reveal mb-8">
-          <SectionIndex index="01" label="Autonomous Support Architecture" theme="dark" />
+          <SectionIndex index="01" label="AI Customer Support" theme="dark" />
         </div>
 
         <h1 className="hero-reveal max-w-4xl text-5xl sm:text-7xl lg:text-[5.5rem] font-semibold tracking-[-0.035em] leading-[0.95] text-[#F4F3EF]">
-          Support that{' '}
-          <span className="font-serif italic font-normal text-[#FF4D1C]">resolves</span>
+          Need help?
           <br />
-          before the queue forms.
+          Just{' '}
+          <span className="font-serif italic font-normal text-[#FF4D1C]">ask.</span>
         </h1>
 
         <p className="hero-reveal mt-8 max-w-xl text-base sm:text-lg text-[#A1A1AA] leading-relaxed">
-          Kairo is an architectural AI customer operations engine. It ingests unstructured
-          requests, grounds every reply in your live documentation, structures tickets, and
-          escalates to humans with zero context lost.
+          Get quick answers to your questions, solve common problems, and reach support
+          without searching through long help pages.
         </p>
 
         <div className="hero-reveal mt-10 flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-4">
@@ -143,35 +142,35 @@ export function HeroSection() {
             onClick={() => scrollTo('#demo', -48)}
             className="inline-flex items-center justify-center gap-3 bg-[#FF4D1C] px-7 py-4 font-mono text-xs uppercase tracking-[0.16em] text-[#09090B] font-semibold hover:bg-[#F4F3EF] transition-colors cursor-pointer"
           >
-            <span>Open Support Workbench</span>
+            <span>Get Help Now</span>
             <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
           </button>
 
           <button
             type="button"
-            onClick={() => scrollTo('#problem', -48)}
+            onClick={() => scrollTo('#workflow', -48)}
             className="inline-flex items-center justify-center gap-3 border border-[#27272A] bg-[#141418]/80 px-7 py-4 font-mono text-xs uppercase tracking-[0.16em] text-[#F4F3EF] hover:border-[#F4F3EF] transition-colors cursor-pointer"
           >
-            <span>Inspect the System</span>
+            <span>See How It Works</span>
             <ArrowDown className="h-4 w-4 text-[#FF4D1C]" aria-hidden="true" />
           </button>
         </div>
       </div>
 
-      {/* Bottom telemetry bar */}
+      {/* Bottom summary bar */}
       <div className="relative z-10 mx-auto w-full max-w-[1440px] px-6 md:px-12 pt-12">
         <div className="hero-reveal grid grid-cols-2 md:grid-cols-4 gap-6 border-t border-[#27272A] pt-6 font-mono text-xs">
           <div>
-            <div className="text-[#71717A] uppercase tracking-[0.15em]">Architecture</div>
-            <div className="mt-1 text-[#F4F3EF]">MERN + Grounded RAG</div>
+            <div className="text-[#71717A] uppercase tracking-[0.15em]">Quick Answers</div>
+            <div className="mt-1 text-[#F4F3EF]">Ask in plain English</div>
           </div>
           <div>
-            <div className="text-[#71717A] uppercase tracking-[0.15em]">Triage Mode</div>
-            <div className="mt-1 text-[#F4F3EF]">Intent + Ticket Schema</div>
+            <div className="text-[#71717A] uppercase tracking-[0.15em]">Trusted Info</div>
+            <div className="mt-1 text-[#F4F3EF]">Backed by help articles</div>
           </div>
           <div>
-            <div className="text-[#71717A] uppercase tracking-[0.15em]">Handoff</div>
-            <div className="mt-1 text-[#F4F3EF]">Zero-Loss Escalation</div>
+            <div className="text-[#71717A] uppercase tracking-[0.15em]">Extra Help</div>
+            <div className="mt-1 text-[#F4F3EF]">Raise a support request</div>
           </div>
           <div className="flex items-end justify-start md:justify-end text-[#A1A1AA]">
             <span className="inline-flex items-center gap-2">
@@ -181,7 +180,7 @@ export function HeroSection() {
                 }`}
                 aria-hidden="true"
               />
-              SCROLL TO STORYBOARD
+              SCROLL TO LEARN MORE
             </span>
           </div>
         </div>

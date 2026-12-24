@@ -94,7 +94,7 @@ export function KnowledgePanel({ userRole }: KnowledgePanelProps) {
     <div className="flex flex-col h-full">
       <div className="flex items-center justify-between border-b border-[#27272A] pb-3 font-mono text-xs">
         <span className="uppercase tracking-[0.14em] text-[#FF4D1C]">
-          Knowledge Base ({articles.length})
+          Help Articles ({articles.length})
         </span>
         {canManage && (
           <button
@@ -113,8 +113,8 @@ export function KnowledgePanel({ userRole }: KnowledgePanelProps) {
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search KB articles..."
-          aria-label="Search knowledge base articles"
+          placeholder="Search help articles..."
+          aria-label="Search help articles"
           className="flex-1 bg-[#09090B] border border-[#27272A] px-3 py-1.5 text-xs text-[#F4F3EF] placeholder:text-[#71717A] focus:outline-none focus:border-[#FF4D1C]"
         />
         <button
@@ -186,7 +186,7 @@ export function KnowledgePanel({ userRole }: KnowledgePanelProps) {
         ) : articles.length === 0 ? (
           <div className="border border-[#27272A] bg-[#09090B] p-4 font-mono text-xs text-[#71717A] flex items-center gap-2">
             <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>No knowledge articles found.</span>
+            <span>No help articles found.</span>
           </div>
         ) : (
           articles.map((article) => (

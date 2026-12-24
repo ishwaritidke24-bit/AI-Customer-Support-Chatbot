@@ -44,7 +44,7 @@ export function AuthPanel() {
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#27272A] pb-4">
           <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.16em] text-[#FF4D1C] whitespace-nowrap">
             <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>Protected Workbench</span>
+            <span>Support Chat</span>
           </div>
           <div className="flex border border-[#27272A] font-mono text-[11px] shrink-0">
             <button
@@ -78,8 +78,8 @@ export function AuthPanel() {
 
         <p className="mt-4 text-xs text-[#A1A1AA] leading-relaxed">
           {mode === 'login'
-            ? 'Sign in to access your persisted conversations, Gemini RAG replies, and support tickets.'
-            : 'Create a customer account to start a live AI support session.'}
+            ? 'Sign in to ask questions, view your past chats, and track support requests.'
+            : 'Create an account to start chatting with our support assistant.'}
         </p>
 
         {displayedError && (
@@ -158,7 +158,7 @@ export function AuthPanel() {
             {mode === 'login' ? (
               <>
                 <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{submitting ? 'Signing In...' : 'Sign In to Workbench'}</span>
+                <span>{submitting ? 'Signing In...' : 'Sign In to Chat'}</span>
               </>
             ) : (
               <>

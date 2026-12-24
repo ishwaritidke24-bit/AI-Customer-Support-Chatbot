@@ -1,6 +1,7 @@
 import { GoogleGenAI, Type } from '@google/genai'
 import { z } from 'zod'
 import { env } from '../config/env.js'
+import { detectConversationalIntent } from './intent.service.js'
 import {
   retrieveRelevantArticles,
   type RetrievalResult,
@@ -19,7 +20,7 @@ export interface GroundedAIResponse {
   citations: Citation[]
   evidenceStatus: EvidenceStatus
   recommendEscalation: boolean
-  retrievalMethod: RetrievalResult['method']
+  retrievalMethod: RetrievalResult['method'] | 'conversational-intent'
 }
 
 export interface GeminiGenerator {
@@ -164,6 +165,17 @@ export async function generateGroundedSupportReply(params: {
   retrievalOverride?: RetrievalResult
   geminiClientOverride?: GeminiGenerator | null
 }): Promise<GroundedAIResponse> {
+  const conversationalMatch = detectConversationalIntent(params.customerMessage)
+  if (conversationalMatch) {
+    return {
+      answer: conversationalMatch.reply,
+      citations: [],
+      evidenceStatus: 'sufficient',
+      recommendEscalation: false,
+      retrievalMethod: 'conversational-intent',
+    }
+  }
+
   const retrieval =
     params.retrievalOverride ?? (await retrieveRelevantArticles(params.customerMessage, 4))
 

@@ -3,7 +3,6 @@ import {
   AlertTriangle,
   Bot,
   FileCode2,
-  LogOut,
   MessageSquarePlus,
   Send,
   User,
@@ -28,6 +27,27 @@ import { AuthPanel } from '../workbench/AuthPanel'
 import { KnowledgePanel } from '../workbench/KnowledgePanel'
 import { TicketsPanel } from '../workbench/TicketsPanel'
 
+const SUGGESTED_PROMPTS = [
+  'How can you help me?',
+  'What services do you support?',
+  'I have a problem with my account.',
+  'I need help with something.',
+]
+
+function getAnswerSourceLabel(status?: EvidenceStatus): string | null {
+  switch (status) {
+    case 'sufficient':
+      return 'Answer based on help info'
+    case 'partial':
+      return 'Partially covered by help info'
+    case 'insufficient':
+    case 'unavailable':
+      return "Couldn't find a reliable answer"
+    default:
+      return null
+  }
+}
+
 function getEvidenceBadgeClass(status?: EvidenceStatus): string {
   switch (status) {
     case 'sufficient':
@@ -43,7 +63,7 @@ function getEvidenceBadgeClass(status?: EvidenceStatus): string {
 }
 
 export function InteractiveDemoSection() {
-  const { user, isAuthenticated, isLoading: authLoading, logout } = useAuth()
+  const { user, isAuthenticated, isLoading: authLoading } = useAuth()
   const reducedMotion = usePrefersReducedMotion()
 
   const [conversations, setConversations] = useState<ConversationRecord[]>([])
@@ -164,9 +184,8 @@ export function InteractiveDemoSection() {
     }
   }
 
-  const handleSendMessage = async (e: React.FormEvent) => {
-    e.preventDefault()
-    const trimmed = inputValue.trim()
+  const sendTextMessage = async (rawText: string) => {
+    const trimmed = rawText.trim()
     if (!trimmed || isSendingRef.current) return
 
     isSendingRef.current = true
@@ -192,12 +211,17 @@ export function InteractiveDemoSection() {
     } catch (err) {
       setInputValue(trimmed)
       setErrorBanner(
-        err instanceof ApiClientError ? err.message : 'Failed to send message'
+        err instanceof ApiClientError ? err.message : 'Unable to send your message right now.'
       )
     } finally {
       isSendingRef.current = false
       setIsSending(false)
     }
+  }
+
+  const handleSendMessage = async (e: React.FormEvent) => {
+    e.preventDefault()
+    await sendTextMessage(inputValue)
   }
 
   const handleEscalateConversation = async () => {
@@ -261,32 +285,21 @@ export function InteractiveDemoSection() {
       <div className="mx-auto max-w-[1440px] px-6 md:px-12">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
           <div>
-            <SectionIndex index="06" label="Live Support Workbench" theme="light" />
+            <SectionIndex index="06" label="Ask for Help" theme="light" />
             <h2 className="mt-8 text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-[-0.03em] leading-[1.02]">
-              Operate the{' '}
+              Chat with our support{' '}
               <span className="font-serif italic font-normal text-[#FF4D1C]">
-                workbench
+                assistant.
               </span>
-              .
             </h2>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
             <div className="border border-[#09090B] bg-[#09090B] px-4 py-2 font-mono text-[11px] uppercase tracking-[0.16em] text-[#F4F3EF]">
-              {isAuthenticated
-                ? `LIVE API • ${user?.name.toUpperCase()} (${user?.role.toUpperCase()})`
-                : 'MERN + GEMINI RAG • AUTH REQUIRED'}
+              {isAuthenticated && user
+                ? `Signed in as ${user.name}`
+                : 'Sign in below to start chatting'}
             </div>
-            {isAuthenticated && (
-              <button
-                type="button"
-                onClick={logout}
-                className="inline-flex items-center gap-1.5 border border-[#09090B] bg-white px-3.5 py-2 font-mono text-[11px] uppercase tracking-[0.14em] text-[#09090B] hover:bg-[#09090B] hover:text-[#F4F3EF] transition-colors cursor-pointer"
-              >
-                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Sign Out</span>
-              </button>
-            )}
           </div>
         </div>
 
@@ -317,11 +330,11 @@ export function InteractiveDemoSection() {
                       className="bg-[#141418] border border-[#27272A] px-3 py-1.5 text-xs text-[#F4F3EF] min-w-0 flex-1 sm:max-w-[240px] truncate focus:outline-none focus:border-[#FF4D1C]"
                     >
                       {conversations.length === 0 ? (
-                        <option value="">No conversations yet</option>
+                        <option value="">Start a new chat</option>
                       ) : (
                         conversations.map((conv) => (
                           <option key={conv._id} value={conv._id}>
-                            {conv.title} ({conv.status})
+                            {conv.title}
                           </option>
                         ))
                       )}
@@ -333,7 +346,7 @@ export function InteractiveDemoSection() {
                       className="inline-flex items-center gap-1 border border-[#27272A] px-2.5 py-1.5 text-[11px] uppercase text-[#F4F3EF] hover:border-[#FF4D1C] cursor-pointer"
                     >
                       <MessageSquarePlus className="h-3.5 w-3.5 text-[#FF4D1C]" aria-hidden="true" />
-                      <span>New</span>
+                      <span>New Chat</span>
                     </button>
                   </div>
 
@@ -345,7 +358,7 @@ export function InteractiveDemoSection() {
                       className="inline-flex items-center gap-1.5 border border-[#FF4D1C]/60 px-3 py-1.5 text-[11px] uppercase tracking-[0.12em] text-[#FF4D1C] hover:bg-[#FF4D1C] hover:text-[#09090B] transition-colors cursor-pointer disabled:opacity-50"
                     >
                       <UserCheck className="h-3 w-3" aria-hidden="true" />
-                      <span>{escalating ? 'Escalating...' : 'Escalate to Human'}</span>
+                      <span>{escalating ? 'Creating Request...' : 'Get More Help'}</span>
                     </button>
                   )}
                 </div>
@@ -400,18 +413,49 @@ export function InteractiveDemoSection() {
                 >
                   {loadingMessages ? (
                     <div className="font-mono text-xs text-[#A1A1AA]">
-                      Loading conversation history...
+                      Loading chat history...
                     </div>
                   ) : messages.length === 0 ? (
-                    <div className="border border-[#27272A] bg-[#141418] p-5 text-sm text-[#A1A1AA]">
-                      Send a customer support message below to query the knowledge base and
-                      receive a grounded Gemini AI response.
+                    <div className="space-y-4">
+                      <div className="flex gap-3.5 justify-start">
+                        <div
+                          className="h-8 w-8 shrink-0 border border-[#FF4D1C] bg-[#FF4D1C]/10 flex items-center justify-center text-[#FF4D1C]"
+                          aria-hidden="true"
+                        >
+                          <Bot className="h-4 w-4" />
+                        </div>
+                        <div className="max-w-[88%] sm:max-w-[82%] border border-[#27272A] bg-[#141418] p-4 text-sm text-[#F4F3EF] leading-relaxed">
+                          <div className="mb-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[#71717A]">
+                            Kairo Assistant
+                          </div>
+                          <p>
+                            Hi! 👋 I&apos;m your support assistant. Tell me what you need help
+                            with, and I&apos;ll do my best to find an answer.
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="pl-11 flex flex-wrap gap-2">
+                        {SUGGESTED_PROMPTS.map((prompt) => (
+                          <button
+                            key={prompt}
+                            type="button"
+                            disabled={isSending}
+                            onClick={() => void sendTextMessage(prompt)}
+                            className="border border-[#27272A] bg-[#141418] px-3 py-1.5 text-xs text-[#D4D4D8] hover:border-[#FF4D1C] hover:text-[#F4F3EF] transition-colors cursor-pointer disabled:opacity-50"
+                          >
+                            {prompt}
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   ) : (
                     messages.map((msg) => {
                       const isUser = msg.senderType === 'customer'
                       const citations: CitationItem[] = msg.metadata?.citations ?? []
                       const evidenceStatus = msg.metadata?.evidenceStatus
+                      const sourceLabel = getAnswerSourceLabel(evidenceStatus)
+                      const isGreetingOnly = msg.metadata?.retrievalMethod === 'conversational-intent'
 
                       return (
                         <div
@@ -449,14 +493,14 @@ export function InteractiveDemoSection() {
                             </div>
                             <p className="whitespace-pre-line">{msg.content}</p>
 
-                            {!isUser && evidenceStatus && (
+                            {!isUser && !isGreetingOnly && sourceLabel && (
                               <div className="mt-3 flex flex-wrap items-center gap-2">
                                 <span
                                   className={`px-2 py-0.5 font-mono text-[10px] uppercase ${getEvidenceBadgeClass(
                                     evidenceStatus
                                   )}`}
                                 >
-                                  EVIDENCE: {evidenceStatus}
+                                  {sourceLabel}
                                 </span>
                               </div>
                             )}
@@ -471,9 +515,7 @@ export function InteractiveDemoSection() {
                                     className="inline-flex items-center gap-1.5 border border-[#00E5FF]/30 bg-[#00E5FF]/10 px-2.5 py-1 font-mono text-[11px] text-[#00E5FF] hover:bg-[#00E5FF]/20 transition-colors cursor-pointer"
                                   >
                                     <FileCode2 className="h-3 w-3 shrink-0" aria-hidden="true" />
-                                    <span>
-                                      {c.title} ({c.articleId.slice(-6)})
-                                    </span>
+                                    <span>Source: {c.title}</span>
                                   </button>
                                 ))}
                               </div>
@@ -511,15 +553,15 @@ export function InteractiveDemoSection() {
                   <div className="border-t border-[#FF4D1C]/50 bg-[#FF4D1C]/10 px-5 py-2.5 flex items-center justify-between gap-3 font-mono text-xs">
                     <span className="flex items-center gap-2 text-[#FF4D1C]">
                       <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span>Human escalation recommended for this conversation.</span>
+                      <span>Need extra help? You can raise a support request.</span>
                     </span>
                     <button
                       type="button"
                       onClick={() => void handleEscalateConversation()}
                       disabled={escalating}
-                      className="border border-[#FF4D1C] px-2.5 py-1 text-[11px] uppercase text-[#F4F3EF] hover:bg-[#FF4D1C] hover:text-[#09090B] cursor-pointer"
+                      className="border border-[#FF4D1C] px-2.5 py-1 text-[11px] uppercase text-[#F4F3EF] hover:bg-[#FF4D1C] hover:text-[#09090B] cursor-pointer whitespace-nowrap"
                     >
-                      {escalating ? 'Creating...' : 'Create Ticket'}
+                      {escalating ? 'Submitting...' : 'Raise a Support Request'}
                     </button>
                   </div>
                 )}
@@ -560,7 +602,7 @@ export function InteractiveDemoSection() {
                         : 'border-transparent text-[#71717A] hover:text-[#F4F3EF]'
                     }`}
                   >
-                    Tickets
+                    Support Requests
                   </button>
                   <button
                     type="button"
@@ -571,7 +613,7 @@ export function InteractiveDemoSection() {
                         : 'border-transparent text-[#71717A] hover:text-[#F4F3EF]'
                     }`}
                   >
-                    Knowledge Base
+                    Help Articles
                   </button>
                 </div>
 
@@ -593,7 +635,7 @@ export function InteractiveDemoSection() {
                     {inspectedArticle && (
                       <div className="border border-[#00E5FF]/50 bg-[#09090B] p-3.5 space-y-1.5">
                         <div className="flex items-center justify-between font-mono text-[10px] text-[#00E5FF] uppercase">
-                          <span>Cited Article • {inspectedArticle.category}</span>
+                          <span>Article Details • {inspectedArticle.category}</span>
                           <button
                             type="button"
                             onClick={() => setInspectedArticle(null)}

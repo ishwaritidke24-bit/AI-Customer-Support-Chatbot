@@ -8,70 +8,58 @@ const FEATURES = [
   {
     id: 'knowledge',
     index: '01',
-    title: 'Knowledge-Based Responses',
-    subtitle: 'Grounded in your actual documentation',
+    title: 'Answers from Help Articles',
+    subtitle: 'See the exact info used to answer you',
     icon: BookOpen,
     description:
-      'Every AI reply is anchored to versioned help articles, API specs, and policy documents with inline source citations—never unverified guesswork.',
-    schemaTitle: 'RETRIEVAL_CONTEXT',
-    schema: `{
-  "query": "Configure SAML SSO for Okta",
-  "citations": [
-    { "doc": "docs/security/saml-okta.md", "relevance": 0.96 },
-    { "doc": "docs/roles/rbac-mapping.md", "relevance": 0.88 }
-  ],
-  "grounding_verified": true
-}`,
+      'Instead of guessing, the assistant checks real help articles and shows you the exact source it used so you can read more anytime.',
+    previewTitle: 'HOW AN ANSWER LOOKS',
+    previewHeadline: 'Clear answer + clickable source',
+    previewBody:
+      'Your reply includes a button linking straight to the help article used, so you never have to wonder where the information came from.',
+    previewHighlight: 'Source: How to Update Your Account Settings',
   },
   {
     id: 'conversations',
     index: '02',
-    title: 'Conversation Management',
-    subtitle: 'Stateful threads across every session',
+    title: 'Saved Chat History',
+    subtitle: 'Pick up right where you left off',
     icon: Layers,
     description:
-      'Maintains full multi-turn memory, customer metadata, and sentiment signals in MongoDB so returning users never start from scratch.',
-    schemaTitle: 'THREAD_STATE',
-    schema: `{
-  "thread_id": "thr_9f2a8c10",
-  "status": "ACTIVE_AI",
-  "turns": 4,
-  "detected_intents": ["billing_invoice", "plan_upgrade"],
-  "sentiment_score": "neutral_urgent"
-}`,
+      'Start different chats for different questions. Your past messages stay saved in your account even if you refresh or come back later.',
+    previewTitle: 'YOUR CHATS STAY SAVED',
+    previewHeadline: 'Switch between topics anytime',
+    previewBody:
+      'Have a billing question and an account question? Keep them in separate chats and revisit them whenever you need.',
+    previewHighlight: 'Chat #1: Billing Question • Chat #2: Account Setup',
   },
   {
     id: 'tickets',
     index: '03',
-    title: 'Structured Ticket Creation',
-    subtitle: 'Automatic schema extraction',
+    title: 'Raise a Support Request',
+    subtitle: 'Follow-up when you need extra help',
     icon: Ticket,
     description:
-      'When an issue requires engineering or billing action, Kairo extracts environment details, severity, and reproduction steps into a clean ticket.',
-    schemaTitle: 'TICKET_PAYLOAD',
-    schema: `{
-  "ticket_id": "KAI-4092",
-  "priority": "P1_HIGH",
-  "category": "billing.duplicate_charge",
-  "entities": { "invoice": "INV-902", "amount": "$299.00" },
-  "owner_queue": "finance-ops"
-}`,
+      'When an issue needs someone to look into your account, you can raise a support request with a tracking number and status.',
+    previewTitle: 'TRACK YOUR REQUEST',
+    previewHeadline: 'Every request gets a number',
+    previewBody:
+      'Give your request a short title and description, then check whether it is open, in progress, or resolved.',
+    previewHighlight: 'Request #KAI-1042 • Status: Open',
   },
   {
     id: 'escalation',
     index: '04',
-    title: 'Human Escalation',
-    subtitle: 'Zero-loss specialist handoff',
+    title: 'Get More Help Anytime',
+    subtitle: 'Honest answers when info is missing',
     icon: UserCheck,
     description:
-      'Detects low-confidence edge cases or explicit user requests for a human, transferring the full transcript and an executive summary.',
-    schemaTitle: 'HANDOFF_BRIEF',
-    schema: `{
-  "escalated": true,
-  "reason": "USER_REQUESTED_SPECIALIST",
-  "summary": "Customer verified workspace ID ws_881; needs manual refund on INV-902.",
-  "assigned_agent": "Tier-2 Billing Desk"
-}`,
+      'If our help articles do not cover your question, the assistant tells you honestly and invites you to raise a support request.',
+    previewTitle: 'NO GUESSWORK',
+    previewHeadline: 'Honest fallback when unsure',
+    previewBody:
+      'You will never be given made-up policies or promises. If the answer is not in our help articles, we help you reach a person.',
+    previewHighlight: 'Suggested Action: Raise a Support Request',
   },
 ]
 
@@ -110,18 +98,18 @@ export function FeaturesSection() {
     >
       <div className="mx-auto max-w-[1440px] px-6 md:px-12">
         <div className="max-w-3xl">
-          <SectionIndex index="05" label="Core Capabilities" theme="dark" />
+          <SectionIndex index="05" label="What You Can Do" theme="dark" />
           <h2 className="mt-8 text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-[-0.03em] leading-[1.02]">
-            Engineered for{' '}
+            Everything you need in{' '}
             <span className="font-serif italic font-normal text-[#FF4D1C]">
-              operational
+              one
             </span>{' '}
-            precision.
+            place.
           </h2>
         </div>
 
         <div className="mt-16 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-          {/* Interactive Capability Selector */}
+          {/* Interactive Feature Selector */}
           <div className="features-list lg:col-span-7 border-t border-[#27272A]">
             {FEATURES.map((feature) => {
               const Icon = feature.icon
@@ -167,26 +155,25 @@ export function FeaturesSection() {
             })}
           </div>
 
-          {/* Right Live Schema Inspector */}
+          {/* Right Plain-English Preview */}
           <div className="lg:col-span-5 lg:sticky lg:top-24 border border-[#27272A] bg-[#141418]">
             <div className="flex items-center justify-between border-b border-[#27272A] px-6 py-4 font-mono text-xs">
               <span className="text-[#FF4D1C] uppercase tracking-[0.18em]">
-                {selectedFeature.schemaTitle}
+                {selectedFeature.previewTitle}
               </span>
-              <span className="text-[#71717A]">JSON / SCHEMA</span>
+              <span className="text-[#71717A]">{selectedFeature.index} / 04</span>
             </div>
 
-            <div className="p-6">
-              <div className="text-sm text-[#A1A1AA] mb-4">
-                Inspecting live data structure emitted by{' '}
-                <span className="text-[#F4F3EF] font-medium">
-                  {selectedFeature.title}
-                </span>
-                :
+            <div className="p-6 space-y-4">
+              <h3 className="text-xl font-semibold text-[#F4F3EF]">
+                {selectedFeature.previewHeadline}
+              </h3>
+              <p className="text-sm text-[#A1A1AA] leading-relaxed">
+                {selectedFeature.previewBody}
+              </p>
+              <div className="border border-[#27272A] bg-[#09090B] p-4 font-mono text-xs text-[#00E5FF]">
+                {selectedFeature.previewHighlight}
               </div>
-              <pre className="overflow-x-auto border border-[#27272A] bg-[#09090B] p-5 font-mono text-xs leading-relaxed text-[#00E5FF]">
-                <code>{selectedFeature.schema}</code>
-              </pre>
             </div>
           </div>
         </div>

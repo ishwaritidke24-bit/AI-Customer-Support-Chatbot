@@ -19,19 +19,19 @@ export function Footer() {
 
         <div className="flex flex-wrap gap-6 uppercase tracking-[0.14em]">
           <a href="#problem" onClick={(e) => handleLink(e, '#problem')} className="hover:text-[#F4F3EF]">
-            Friction
+            Why Kairo
           </a>
           <a href="#solution" onClick={(e) => handleLink(e, '#solution')} className="hover:text-[#F4F3EF]">
-            Solution
+            How It Helps
           </a>
           <a href="#workflow" onClick={(e) => handleLink(e, '#workflow')} className="hover:text-[#F4F3EF]">
-            Workflow
+            How It Works
           </a>
           <a href="#features" onClick={(e) => handleLink(e, '#features')} className="hover:text-[#F4F3EF]">
             Features
           </a>
           <a href="#demo" onClick={(e) => handleLink(e, '#demo')} className="hover:text-[#F4F3EF]">
-            Demo
+            Ask Support
           </a>
         </div>
       </div>

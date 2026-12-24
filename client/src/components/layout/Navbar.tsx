@@ -4,11 +4,11 @@ import { useAuth } from '../../context/AuthContext'
 import { useSmoothScroll } from './SmoothScroll'
 
 const NAV_LINKS = [
-  { label: 'Friction', href: '#problem' },
-  { label: 'Architecture', href: '#solution' },
-  { label: 'Workflow', href: '#workflow' },
-  { label: 'Capabilities', href: '#features' },
-  { label: 'Workbench', href: '#demo' },
+  { label: 'Why Kairo', href: '#problem' },
+  { label: 'How It Helps', href: '#solution' },
+  { label: 'How It Works', href: '#workflow' },
+  { label: 'Features', href: '#features' },
+  { label: 'Ask Support', href: '#demo' },
 ]
 
 export function Navbar() {
@@ -79,7 +79,7 @@ export function Navbar() {
           <span className="inline-block h-2.5 w-2.5 bg-[#FF4D1C]" aria-hidden="true" />
           <span className="font-mono uppercase tracking-[0.18em]">Kairo</span>
           <span className="hidden sm:inline font-mono text-[10px] text-[#71717A] border border-[#27272A] px-1.5 py-0.5">
-            SUPPORT OS
+            HELP CENTER
           </span>
         </a>
 
@@ -102,7 +102,7 @@ export function Navbar() {
             onClick={(e) => handleNavClick(e, '#demo')}
             className="hidden sm:inline-flex items-center gap-2 border border-[#FF4D1C] bg-[#FF4D1C]/10 px-4 py-2 font-mono text-xs uppercase tracking-[0.14em] text-[#F4F3EF] hover:bg-[#FF4D1C] hover:text-[#09090B] transition-colors"
           >
-            <span>{isAuthenticated && user ? user.name.split(' ')[0] : 'Workbench'}</span>
+            <span>{isAuthenticated && user ? user.name.split(' ')[0] : 'Get Help'}</span>
             <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
           </a>
 

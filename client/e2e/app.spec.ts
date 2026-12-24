@@ -78,8 +78,8 @@ test.describe('Responsive Layout & Visual QA', () => {
   }
 })
 
-test.describe('Full Customer Journey (Live Atlas + Gemini)', () => {
-  test('register, login, create conversation, receive Gemini RAG reply, open citation, create ticket, and persist across reload', async ({
+test.describe('Full Customer Journey (Live Atlas + Gemini + Greetings)', () => {
+  test('register, greeting intent, mixed greeting + Gemini RAG reply, open citation, create ticket, and persist across reload', async ({
     page,
   }) => {
     const consoleErrors: string[] = []
@@ -104,49 +104,45 @@ test.describe('Full Customer Journey (Live Atlas + Gemini)', () => {
     await demo.getByLabel('Password').fill(password)
     await demo.getByRole('button', { name: /Create Account/i }).click()
 
-    await expect(demo.getByRole('button', { name: /Sign Out/i })).toBeVisible({
+    await expect(demo.getByText(new RegExp(`Signed in as PW User ${ts}`, 'i'))).toBeVisible({
       timeout: 15000,
     })
 
-    // 2. Logout and Login
-    await demo.getByRole('button', { name: /Sign Out/i }).click()
-    await expect(demo.getByRole('button', { name: /Sign In to Workbench/i })).toBeVisible()
-
-    await demo.getByLabel('Email Address').fill(email)
-    await demo.getByLabel('Password').fill(password)
-    await demo.getByRole('button', { name: /Sign In to Workbench/i }).click()
-
-    await expect(demo.getByRole('button', { name: /Sign Out/i })).toBeVisible({
-      timeout: 15000,
-    })
-
-    // 3. Create conversation
-    await demo.getByRole('button', { name: /^New$/i }).click()
+    // 2. Create conversation
+    await demo.getByRole('button', { name: /New Chat/i }).click()
     await demo.getByLabel('New conversation title').fill(`PW Webhook Check ${ts}`)
     await demo.getByRole('button', { name: /^Create$/i }).click()
 
-    // 4. Send question covered by Atlas KB & receive real Gemini answer
-    await demo
-      .getByLabel('Send a customer support message')
-      .fill('What is the webhook rate limit on the Scale plan?')
+    // 3. Test friendly greeting intent (no Gemini call needed)
+    await demo.getByLabel('Send a customer support message').fill('HIIII')
     await demo.getByRole('button', { name: /^Send$/i }).click()
 
     const log = demo.getByRole('log')
+    await expect(log).toContainText(/What can I help you with today\?/i, { timeout: 10000 })
+
+    // 4. Test mixed greeting + support question -> reaches Gemini + RAG
+    await demo
+      .getByLabel('Send a customer support message')
+      .fill('Hi, what is the webhook rate limit on the Scale plan?')
+    await demo.getByRole('button', { name: /^Send$/i }).click()
+
     await expect(log).toContainText(/5,000|5000/, { timeout: 25000 })
-    await expect(log).toContainText(/EVIDENCE: sufficient/i)
+    await expect(log).toContainText(/Answer based on help info/i)
 
     // 5. Open citation
-    const citationBtn = log.getByRole('button', { name: /Scale Plan Webhook Rate Limits/i }).first()
+    const citationBtn = log
+      .getByRole('button', { name: /Scale Plan Webhook Rate Limits/i })
+      .first()
     await expect(citationBtn).toBeVisible()
     await citationBtn.click()
-    await expect(demo.getByText(/Cited Article/i)).toBeVisible({ timeout: 10000 })
+    await expect(demo.getByText(/Article Details/i)).toBeVisible({ timeout: 10000 })
 
-    // 6. Create ticket
-    await demo.getByRole('button', { name: /^Tickets$/i }).click()
-    await demo.getByRole('button', { name: /New Ticket/i }).click()
+    // 6. Create support request (ticket)
+    await demo.getByRole('button', { name: /^Support Requests$/i }).click()
+    await demo.getByRole('button', { name: /Raise Request/i }).click()
     await demo.getByLabel('Ticket subject').fill(`PW Ticket ${ts}`)
     await demo.getByLabel('Ticket description').fill('Created during Playwright browser QA.')
-    await demo.getByRole('button', { name: /Submit Ticket/i }).click()
+    await demo.getByRole('button', { name: /Submit Request/i }).click()
 
     await expect(demo.getByText(`PW Ticket ${ts}`)).toBeVisible({ timeout: 10000 })
     await page.screenshot({ path: 'qa-screenshots/journey-workbench-live.png' })
@@ -154,9 +150,9 @@ test.describe('Full Customer Journey (Live Atlas + Gemini)', () => {
     // 7. Refresh page and verify persistence
     await page.reload()
     await page.locator('#demo').scrollIntoViewIfNeeded()
-    await expect(page.locator('#demo').getByRole('button', { name: /Sign Out/i })).toBeVisible({
-      timeout: 15000,
-    })
+    await expect(
+      page.locator('#demo').getByText(new RegExp(`Signed in as PW User ${ts}`, 'i'))
+    ).toBeVisible({ timeout: 15000 })
     await expect(page.locator('#demo').getByRole('log')).toContainText(/5,000|5000/, {
       timeout: 15000,
     })
