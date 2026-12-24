@@ -434,14 +434,14 @@ export function InteractiveDemoSection() {
   return (
     <section
       id="demo"
-      className="relative bg-[#F4F3EF] text-[#09090B] bg-grid-light border-t border-[#D4D3CE] py-20 sm:py-28"
+      className="relative bg-[#F4F3EF] text-[#09090B] bg-grid-light border-t border-[#D4D3CE] pt-20 pb-10 sm:pt-20 sm:pb-12 overflow-x-hidden"
     >
-      <div className="mx-auto max-w-[1360px] px-4 sm:px-8 md:px-10">
-        {/* Spacious Page Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+      <div className="mx-auto w-full max-w-[1320px] px-4 sm:px-6 lg:px-8">
+        {/* Compact Page Header sized so full workbench fits inside viewport */}
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
             <SectionIndex index="06" label="Ask for Help" theme="light" />
-            <h2 className="mt-5 text-4xl sm:text-5xl lg:text-[3.5rem] font-semibold tracking-[-0.03em] leading-[1.05]">
+            <h2 className="mt-2.5 text-2xl sm:text-3xl lg:text-4xl font-semibold tracking-[-0.025em] leading-[1.1]">
               Chat with our support{' '}
               <span className="font-serif italic font-normal text-[#FF4D1C]">
                 assistant.
@@ -449,23 +449,23 @@ export function InteractiveDemoSection() {
             </h2>
           </div>
 
-          <div className="rounded-lg border border-[#D4D3CE] bg-white px-4 py-2.5 text-sm font-medium text-[#27272A] self-start md:self-auto">
+          <div className="rounded-lg border border-[#D4D3CE] bg-white px-3.5 py-2 text-sm font-medium text-[#27272A] self-start sm:self-auto max-w-full truncate">
             {isAuthenticated && user
               ? `Signed in as ${user.name}`
               : 'Sign in below to start chatting'}
           </div>
         </div>
 
-        {/* Spacious 2-Column SaaS Workbench */}
-        <div className="mt-8 rounded-xl border border-[#24242A] bg-[#0B0B0E] text-[#F4F3EF] shadow-xl overflow-hidden relative">
+        {/* Viewport-fitted 2-Column SaaS Workbench */}
+        <div className="mt-4 w-full max-w-full rounded-xl border border-[#24242A] bg-[#0B0B0E] text-[#F4F3EF] shadow-xl overflow-hidden relative">
           {authLoading ? (
-            <div className="p-16 text-center text-base text-[#A1A1AA]">
+            <div className="p-12 text-center text-base text-[#A1A1AA]">
               Loading your account...
             </div>
           ) : !isAuthenticated ? (
             <AuthPanel />
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-[290px_minmax(0,1fr)] xl:grid-cols-[310px_minmax(0,1fr)] h-[calc(100dvh-10rem)] min-h-[540px] max-h-[760px] lg:h-[680px] lg:max-h-none relative">
+            <div className="grid grid-cols-1 lg:grid-cols-[250px_minmax(0,1fr)] xl:grid-cols-[268px_minmax(0,1fr)] h-[calc(100dvh-11.5rem)] min-h-[420px] max-h-[600px] w-full max-w-full relative">
               {/* Desktop Recent Chats Sidebar */}
               <aside className="hidden lg:flex flex-col min-h-0 border-r border-[#24242A]">
                 <ChatHistoryPanel
@@ -515,16 +515,16 @@ export function InteractiveDemoSection() {
               )}
 
               {/* Main Workspace Column (Full 1fr width) */}
-              <div className="flex flex-col min-w-0 min-h-0 bg-[#0B0B0E] relative">
+              <div className="flex flex-col min-w-0 min-h-0 h-full bg-[#0B0B0E] relative">
                 {/* Unified Top Bar: History Trigger, Active Title, View Tabs & Get More Help */}
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#24242A] px-4 sm:px-6 py-3.5 bg-[#0E0E12] shrink-0">
-                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-2.5 border-b border-[#24242A] px-3.5 sm:px-5 py-2.5 bg-[#0E0E12] shrink-0">
+                  <div className="flex items-center gap-3 min-w-0">
                     <button
                       type="button"
                       onClick={() => setMobileHistoryOpen(true)}
                       aria-controls="mobile-chat-history"
                       aria-expanded={mobileHistoryOpen}
-                      className="lg:hidden inline-flex items-center gap-1.5 rounded-md border border-[#27272E] bg-[#16161B] px-3 py-2 text-[14px] text-[#F4F3EF] hover:border-[#52525B] cursor-pointer shrink-0"
+                      className="lg:hidden inline-flex items-center gap-1.5 rounded-md border border-[#27272E] bg-[#16161B] px-3 py-1.5 text-[14px] text-[#F4F3EF] hover:border-[#52525B] cursor-pointer shrink-0"
                     >
                       <History className="h-4 w-4 text-[#A1A1AA]" aria-hidden="true" />
                       <span>Recent Chats</span>
@@ -540,11 +540,11 @@ export function InteractiveDemoSection() {
                   </div>
 
                   {/* Clean Segmented View Switcher + Actions */}
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <div className="flex flex-wrap items-center justify-between xl:justify-end gap-2 min-w-0 max-w-full">
                     <div
                       role="tablist"
                       aria-label="Workbench views"
-                      className="inline-flex rounded-lg border border-[#27272E] bg-[#141418] p-0.5 text-[13px] font-medium"
+                      className="inline-flex flex-wrap max-w-full rounded-lg border border-[#27272E] bg-[#141418] p-0.5 text-[13px] font-medium"
                     >
                       <button
                         type="button"
@@ -723,7 +723,7 @@ export function InteractiveDemoSection() {
                                 )}
 
                                 <div
-                                  className={`max-w-[88%] sm:max-w-[78%] rounded-xl border px-5 py-4 text-base leading-[1.65] ${
+                                  className={`max-w-[88%] sm:max-w-[78%] min-w-0 rounded-xl border px-4 py-3 text-base leading-[1.6] break-words [overflow-wrap:anywhere] ${
                                     isUser
                                       ? 'border-[#3F3F46] bg-[#23232A] text-[#F4F3EF]'
                                       : 'border-[#24242A] bg-[#141418] text-[#E4E4E7]'
@@ -757,7 +757,7 @@ export function InteractiveDemoSection() {
                                           key={c.articleId}
                                           type="button"
                                           onClick={() => void handleSelectCitation(c.articleId)}
-                                          className="inline-flex items-center gap-1.5 rounded-md border border-[#2E2E36] bg-[#18181D] px-3 py-1.5 text-[14px] text-[#D4D4D8] hover:border-[#52525B] hover:text-white transition-colors cursor-pointer"
+                                          className="inline-flex items-center gap-1.5 max-w-full text-left rounded-md border border-[#2E2E36] bg-[#18181D] px-3 py-1.5 text-[14px] text-[#D4D4D8] hover:border-[#52525B] hover:text-white transition-colors cursor-pointer break-words [overflow-wrap:anywhere]"
                                         >
                                           <FileText className="h-4 w-4 shrink-0 text-[#A1A1AA]" aria-hidden="true" />
                                           <span>Source: {c.title}</span>
@@ -889,21 +889,21 @@ export function InteractiveDemoSection() {
                     {/* Input Bar anchored at bottom */}
                     <form
                       onSubmit={handleSendMessage}
-                      className="border-t border-[#24242A] px-4 sm:px-8 py-4 bg-[#0E0E12] shrink-0"
+                      className="border-t border-[#24242A] px-3.5 sm:px-6 py-3 bg-[#0E0E12] shrink-0"
                     >
-                      <div className="max-w-3xl mx-auto flex items-center gap-3">
+                      <div className="max-w-3xl mx-auto flex items-center gap-2.5 min-w-0">
                         <input
                           type="text"
                           value={inputValue}
                           onChange={(e) => setInputValue(e.target.value)}
                           placeholder="Ask a support question..."
                           aria-label="Send a customer support message"
-                          className="flex-1 rounded-lg bg-[#16161B] border border-[#27272E] px-4 py-3 text-base text-[#F4F3EF] placeholder:text-[#71717A] focus:outline-none focus:border-[#52525B]"
+                          className="flex-1 min-w-0 rounded-lg bg-[#16161B] border border-[#27272E] px-3.5 py-2.5 text-base text-[#F4F3EF] placeholder:text-[#71717A] focus:outline-none focus:border-[#52525B]"
                         />
                         <button
                           type="submit"
                           disabled={isSending || !inputValue.trim()}
-                          className="inline-flex items-center gap-2 rounded-lg bg-[#F4F3EF] px-5 py-3 text-[15px] font-semibold text-[#09090B] hover:bg-white transition-colors disabled:opacity-40 cursor-pointer"
+                          className="inline-flex items-center gap-2 rounded-lg bg-[#F4F3EF] px-4 py-2.5 text-[15px] font-semibold text-[#09090B] hover:bg-white transition-colors disabled:opacity-40 cursor-pointer shrink-0"
                         >
                           <span>{isSending ? 'Sending...' : 'Send'}</span>
                           <Send className="h-4 w-4" aria-hidden="true" />

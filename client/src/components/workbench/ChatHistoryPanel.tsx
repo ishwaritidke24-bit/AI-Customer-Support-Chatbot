@@ -225,7 +225,7 @@ export function ChatHistoryPanel({
                       }}
                       className="flex-1 text-left min-w-0 cursor-pointer"
                     >
-                      <div className="text-[15px] font-medium leading-snug line-clamp-2">
+                      <div className="text-[15px] font-medium leading-snug line-clamp-2 break-words [overflow-wrap:anywhere]">
                         {conv.title}
                       </div>
                       <div className="mt-1 flex items-center justify-between text-[13px] text-[#8E8E98]">

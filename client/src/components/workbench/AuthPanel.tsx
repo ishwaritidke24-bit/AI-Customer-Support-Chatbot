@@ -39,8 +39,8 @@ export function AuthPanel() {
   const displayedError = localError || authError
 
   return (
-    <div className="p-4 sm:p-12 flex flex-col items-center justify-center min-h-[460px] bg-[#0E0E12] text-[#F4F3EF]">
-      <div className="w-full max-w-md rounded-xl border border-[#24242A] bg-[#141418] p-5 sm:p-8">
+    <div className="p-4 sm:p-8 flex flex-col items-center justify-center min-h-[420px] bg-[#0E0E12] text-[#F4F3EF]">
+      <div className="w-full max-w-md rounded-xl border border-[#24242A] bg-[#141418] p-5 sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#24242A] pb-4">
           <div className="flex items-center gap-2 text-sm uppercase tracking-[0.1em] text-[#D4D4D8] font-semibold whitespace-nowrap">
             <Lock className="h-4 w-4 shrink-0 text-[#A1A1AA]" aria-hidden="true" />

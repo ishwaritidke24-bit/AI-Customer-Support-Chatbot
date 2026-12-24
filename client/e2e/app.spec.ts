@@ -57,6 +57,12 @@ test.describe('Responsive Layout, Section 02 & Visual QA', () => {
 
       await page.locator('#demo').scrollIntoViewIfNeeded()
       await page.waitForTimeout(300)
+      const workbenchBox = await page.locator('#demo > div > div').last().boundingBox()
+      expect(workbenchBox).not.toBeNull()
+      if (workbenchBox) {
+        expect(workbenchBox.x).toBeGreaterThanOrEqual(0)
+        expect(workbenchBox.x + workbenchBox.width).toBeLessThanOrEqual(vp.width + 1)
+      }
       await page.screenshot({ path: `qa-screenshots/${vp.name}-workbench.png` })
 
       const overflowBottom = await page.evaluate(
@@ -143,7 +149,34 @@ test.describe('Chat Management, Rename, Delete & Isolation (Live Atlas + Gemini)
     await historyList.getByRole('button', { name: /^Save$/i }).click()
     await expect(historyList).toContainText('Greeting History', { timeout: 10000 })
 
-    // Capture screenshot of calm polished workbench
+    // Capture screenshot of calm polished workbench & verify viewport fit at 1440x900, 1280x800, 768x1024, 375x812
+    for (const checkVp of VIEWPORTS) {
+      await page.setViewportSize({ width: checkVp.width, height: checkVp.height })
+      await page.evaluate(() => {
+        document.getElementById('demo')?.scrollIntoView({ block: 'start' })
+      })
+      await page.waitForTimeout(250)
+
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth
+      )
+      expect(overflow).toBe(false)
+
+      const inputBox = await inputEl.boundingBox()
+      expect(inputBox).not.toBeNull()
+      if (inputBox) {
+        expect(inputBox.x).toBeGreaterThanOrEqual(0)
+        expect(inputBox.x + inputBox.width).toBeLessThanOrEqual(checkVp.width + 1)
+        expect(inputBox.y + inputBox.height).toBeLessThanOrEqual(checkVp.height + 1)
+      }
+
+      await page.screenshot({ path: `qa-screenshots/${checkVp.name}-workbench-authed.png` })
+    }
+
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.evaluate(() => {
+      document.getElementById('demo')?.scrollIntoView({ block: 'start' })
+    })
     await page.screenshot({ path: 'qa-screenshots/journey-workbench-live.png' })
 
     // 6. Test smart scrolling & "Jump to latest" when reading older messages
