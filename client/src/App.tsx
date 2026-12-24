@@ -1,3 +1,4 @@
+import { AuthProvider } from './context/AuthContext'
 import { SmoothScroll } from './components/layout/SmoothScroll'
 import { Navbar } from './components/layout/Navbar'
 import { Footer } from './components/layout/Footer'
@@ -11,7 +12,8 @@ import { FinalCTASection } from './components/sections/FinalCTASection'
 
 export function App() {
   return (
-    <SmoothScroll>
+    <AuthProvider>
+      <SmoothScroll>
       <div className="min-h-screen bg-[#09090B] text-[#F4F3EF]">
         <a
           href="#main-content"
@@ -32,6 +34,7 @@ export function App() {
         <Footer />
       </div>
     </SmoothScroll>
+    </AuthProvider>
   )
 }
 

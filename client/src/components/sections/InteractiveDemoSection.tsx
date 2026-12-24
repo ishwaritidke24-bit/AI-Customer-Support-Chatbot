@@ -1,126 +1,231 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  ArrowUpRight,
+  AlertTriangle,
   Bot,
   FileCode2,
+  LogOut,
+  MessageSquarePlus,
   Send,
-  Ticket,
   User,
   UserCheck,
 } from 'lucide-react'
-import {
-  DEMO_SCENARIOS,
-  matchPrototypeResponse,
-  resolvePrototypeTurn,
-  type DemoScenario,
-} from '../../data/demoScenarios'
-import { SectionIndex } from '../ui/SectionIndex'
+import { useAuth } from '../../context/AuthContext'
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion'
+import {
+  ApiClientError,
+  conversationsApi,
+  ticketsApi,
+  type CitationItem,
+  type ConversationRecord,
+  type EvidenceStatus,
+  type MessageRecord,
+  type TicketRecord,
+} from '../../lib/api'
+import { SectionIndex } from '../ui/SectionIndex'
+import { AuthPanel } from '../workbench/AuthPanel'
+import { KnowledgePanel } from '../workbench/KnowledgePanel'
+import { TicketsPanel } from '../workbench/TicketsPanel'
 
-interface ChatMessage {
-  id: string
-  role: 'user' | 'assistant' | 'system'
-  text: string
-  citation?: string
-}
-
-interface TicketState {
-  id: string
-  category: string
-  priority: string
-  status: 'NONE' | 'OPEN' | 'ESCALATED'
-  intent: string
+function getEvidenceBadgeClass(status?: EvidenceStatus): string {
+  switch (status) {
+    case 'sufficient':
+      return 'bg-[#00E5FF]/20 text-[#00E5FF] border border-[#00E5FF]/40'
+    case 'partial':
+      return 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+    case 'insufficient':
+    case 'unavailable':
+      return 'bg-[#FF4D1C]/20 text-[#FF4D1C] border border-[#FF4D1C]/40'
+    default:
+      return 'bg-[#27272A] text-[#A1A1AA]'
+  }
 }
 
 export function InteractiveDemoSection() {
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      id: 'init-1',
-      role: 'assistant',
-      text: 'Kairo Prototype Ready. Select a customer scenario below or type a support question to inspect grounded replies, ticket creation, and escalation.',
-      citation: 'kb/system/prototype-mode.md',
-    },
-  ])
-  const [inputValue, setInputValue] = useState('')
-  const [isProcessing, setIsProcessing] = useState(false)
-  const [ticket, setTicket] = useState<TicketState>({
-    id: '—',
-    category: 'Awaiting input',
-    priority: '—',
-    status: 'NONE',
-    intent: 'idle',
-  })
-
-  const timeoutRef = useRef<number | null>(null)
-  const nextTicketSeqRef = useRef(4092)
-  const messageSeqRef = useRef(1)
+  const { user, isAuthenticated, isLoading: authLoading, logout } = useAuth()
   const reducedMotion = usePrefersReducedMotion()
 
-  useEffect(() => {
-    return () => {
-      if (timeoutRef.current !== null) {
-        window.clearTimeout(timeoutRef.current)
-      }
+  const [conversations, setConversations] = useState<ConversationRecord[]>([])
+  const [activeConversationId, setActiveConversationId] = useState<string | null>(null)
+  const [messages, setMessages] = useState<MessageRecord[]>([])
+  const [tickets, setTickets] = useState<TicketRecord[]>([])
+  const [inspectorTab, setInspectorTab] = useState<'tickets' | 'knowledge'>('tickets')
+
+  const [loadingConversations, setLoadingConversations] = useState(false)
+  const [loadingMessages, setLoadingMessages] = useState(false)
+  const [loadingTickets, setLoadingTickets] = useState(false)
+  const [isSending, setIsSending] = useState(false)
+  const [creatingConv, setCreatingConv] = useState(false)
+  const [escalating, setEscalating] = useState(false)
+
+  const [inputValue, setInputValue] = useState('')
+  const [newConvTitle, setNewConvTitle] = useState('')
+  const [showNewConvForm, setShowNewConvForm] = useState(false)
+  const [errorBanner, setErrorBanner] = useState<string | null>(null)
+
+  const isSendingRef = useRef(false)
+
+  const loadConversationMessages = useCallback(async (convId: string) => {
+    setLoadingMessages(true)
+    setErrorBanner(null)
+    try {
+      const res = await conversationsApi.getById(convId)
+      setMessages(res.messages)
+    } catch (err) {
+      setErrorBanner(
+        err instanceof ApiClientError ? err.message : 'Failed to load conversation messages'
+      )
+    } finally {
+      setLoadingMessages(false)
     }
   }, [])
 
-  const runScenario = (scenario: DemoScenario) => {
-    if (isProcessing) return
-
-    const userMsgId = `u-${++messageSeqRef.current}`
-    const userMsg: ChatMessage = {
-      id: userMsgId,
-      role: 'user',
-      text: scenario.prompt,
-    }
-    setMessages((prev) => [...prev, userMsg])
-    setIsProcessing(true)
-
-    const currentTicketSeq = scenario.createsTicket
-      ? nextTicketSeqRef.current++
-      : nextTicketSeqRef.current
-
-    const resolved = resolvePrototypeTurn(scenario, currentTicketSeq)
-    const delay = reducedMotion ? 80 : 420
-
-    if (timeoutRef.current !== null) {
-      window.clearTimeout(timeoutRef.current)
+  useEffect(() => {
+    if (!isAuthenticated) {
+      return
     }
 
-    timeoutRef.current = window.setTimeout(() => {
-      timeoutRef.current = null
-      const assistantMsg: ChatMessage = {
-        id: `a-${++messageSeqRef.current}`,
-        role: 'assistant',
-        text: resolved.reply,
-        citation: resolved.citation,
-      }
-      setMessages((prev) => [...prev, assistantMsg])
-      setTicket({
-        id: resolved.ticketId,
-        category: resolved.ticketCategory,
-        priority: resolved.ticketPriority,
-        status: resolved.ticketStatus,
-        intent: resolved.intent,
+    let cancelled = false
+
+    Promise.all([conversationsApi.list(), ticketsApi.list()])
+      .then(async ([convRes, ticketRes]) => {
+        if (cancelled) return
+        setConversations(convRes.conversations)
+        setTickets(ticketRes.tickets)
+
+        if (convRes.conversations.length > 0) {
+          const firstId = convRes.conversations[0]._id
+          setActiveConversationId(firstId)
+          const msgRes = await conversationsApi.getById(firstId)
+          if (!cancelled) {
+            setMessages(msgRes.messages)
+          }
+        } else {
+          setActiveConversationId(null)
+          setMessages([])
+        }
       })
-      setIsProcessing(false)
-    }, delay)
+      .catch((err) => {
+        if (!cancelled) {
+          setErrorBanner(
+            err instanceof ApiClientError ? err.message : 'Failed to load workspace data'
+          )
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoadingConversations(false)
+          setLoadingTickets(false)
+        }
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [isAuthenticated])
+
+  const handleSelectConversation = async (convId: string) => {
+    setActiveConversationId(convId)
+    await loadConversationMessages(convId)
   }
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleCreateConversation = async (e: React.FormEvent) => {
+    e.preventDefault()
+    const title = newConvTitle.trim() || 'Support Request'
+    if (creatingConv) return
+    setCreatingConv(true)
+    setErrorBanner(null)
+
+    try {
+      const res = await conversationsApi.create({ title, channel: 'web' })
+      setConversations((prev) => [res.conversation, ...prev])
+      setActiveConversationId(res.conversation._id)
+      setMessages([])
+      setNewConvTitle('')
+      setShowNewConvForm(false)
+    } catch (err) {
+      setErrorBanner(
+        err instanceof ApiClientError ? err.message : 'Failed to create conversation'
+      )
+    } finally {
+      setCreatingConv(false)
+    }
+  }
+
+  const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault()
     const trimmed = inputValue.trim()
-    if (!trimmed || isProcessing) return
-    setInputValue('')
-    runScenario(matchPrototypeResponse(trimmed))
+    if (!trimmed || isSendingRef.current) return
+
+    isSendingRef.current = true
+    setIsSending(true)
+    setErrorBanner(null)
+
+    try {
+      let targetConversationId = activeConversationId
+
+      if (!targetConversationId) {
+        const created = await conversationsApi.create({
+          title: trimmed.slice(0, 60),
+          channel: 'web',
+        })
+        targetConversationId = created.conversation._id
+        setConversations((prev) => [created.conversation, ...prev])
+        setActiveConversationId(targetConversationId)
+      }
+
+      setInputValue('')
+      const res = await conversationsApi.aiReply(targetConversationId, trimmed)
+      setMessages((prev) => [...prev, res.userMessage, res.assistantMessage])
+    } catch (err) {
+      setInputValue(trimmed)
+      setErrorBanner(
+        err instanceof ApiClientError ? err.message : 'Failed to send message'
+      )
+    } finally {
+      isSendingRef.current = false
+      setIsSending(false)
+    }
   }
 
-  const handleManualEscalate = () => {
-    if (isProcessing) return
-    runScenario(
-      matchPrototypeResponse('Please escalate this conversation to a human specialist')
-    )
+  const handleEscalateConversation = async () => {
+    if (!activeConversationId || escalating) return
+    setEscalating(true)
+    setErrorBanner(null)
+
+    try {
+      const activeConv = conversations.find((c) => c._id === activeConversationId)
+      const ticketRes = await ticketsApi.create({
+        conversationId: activeConversationId,
+        subject: `Escalation: ${activeConv?.title ?? 'Customer Support Request'}`,
+        description:
+          messages.length > 0
+            ? `Escalated from live conversation. Last message: "${messages[messages.length - 1].content.slice(0, 240)}"`
+            : 'Customer requested escalation to a human support specialist.',
+        category: 'escalation',
+        priority: 'high',
+      })
+
+      await conversationsApi.update(activeConversationId, { status: 'escalated' })
+      setConversations((prev) =>
+        prev.map((c) =>
+          c._id === activeConversationId ? { ...c, status: 'escalated' } : c
+        )
+      )
+      setTickets((prev) => [ticketRes.ticket, ...prev])
+      setInspectorTab('tickets')
+    } catch (err) {
+      setErrorBanner(
+        err instanceof ApiClientError ? err.message : 'Failed to escalate conversation'
+      )
+    } finally {
+      setEscalating(false)
+    }
   }
+
+  const lastAssistantMessage = [...messages]
+    .reverse()
+    .find((m) => m.senderType === 'assistant')
+  const showEscalationBanner = Boolean(lastAssistantMessage?.metadata?.recommendEscalation)
 
   return (
     <section
@@ -130,9 +235,9 @@ export function InteractiveDemoSection() {
       <div className="mx-auto max-w-[1440px] px-6 md:px-12">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
           <div>
-            <SectionIndex index="06" label="Interactive Prototype" theme="light" />
+            <SectionIndex index="06" label="Live Support Workbench" theme="light" />
             <h2 className="mt-8 text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-[-0.03em] leading-[1.02]">
-              Test the triage{' '}
+              Operate the{' '}
               <span className="font-serif italic font-normal text-[#FF4D1C]">
                 workbench
               </span>
@@ -140,194 +245,313 @@ export function InteractiveDemoSection() {
             </h2>
           </div>
 
-          <div className="border border-[#09090B] bg-[#09090B] px-4 py-2 font-mono text-[11px] uppercase tracking-[0.16em] text-[#F4F3EF]">
-            FRONTEND PROTOTYPE • SIMULATED KNOWLEDGE INDEX
-          </div>
-        </div>
-
-        {/* Scenario Quick Triggers */}
-        <div className="mt-10 flex flex-wrap items-center gap-3">
-          <span className="font-mono text-xs uppercase tracking-[0.14em] text-[#52525B] mr-2">
-            Presets:
-          </span>
-          {DEMO_SCENARIOS.map((sc) => (
-            <button
-              key={sc.id}
-              type="button"
-              onClick={() => runScenario(sc)}
-              disabled={isProcessing}
-              className="inline-flex items-center gap-2 border border-[#09090B] bg-white px-4 py-2 font-mono text-xs text-[#09090B] hover:bg-[#09090B] hover:text-[#F4F3EF] transition-colors cursor-pointer disabled:opacity-50"
-            >
-              <span>{sc.label}</span>
-              <ArrowUpRight className="h-3.5 w-3.5 text-[#FF4D1C]" aria-hidden="true" />
-            </button>
-          ))}
-        </div>
-
-        {/* Split-Pane Workbench */}
-        <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 border border-[#09090B] bg-[#09090B] text-[#F4F3EF] shadow-[10px_10px_0px_#FF4D1C]">
-          {/* Left: Conversation Thread */}
-          <div className="lg:col-span-7 flex flex-col border-b lg:border-b-0 lg:border-r border-[#27272A] min-h-[460px] max-h-[540px]">
-            <div className="flex items-center justify-between border-b border-[#27272A] px-6 py-4 font-mono text-xs">
-              <div className="flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-[#00E5FF]" aria-hidden="true" />
-                <span className="uppercase tracking-[0.16em]">Live Session</span>
-              </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="border border-[#09090B] bg-[#09090B] px-4 py-2 font-mono text-[11px] uppercase tracking-[0.16em] text-[#F4F3EF]">
+              {isAuthenticated
+                ? `LIVE API • ${user?.name.toUpperCase()} (${user?.role.toUpperCase()})`
+                : 'MERN + GEMINI RAG • AUTH REQUIRED'}
+            </div>
+            {isAuthenticated && (
               <button
                 type="button"
-                onClick={handleManualEscalate}
-                disabled={isProcessing}
-                className="inline-flex items-center gap-1.5 border border-[#FF4D1C]/60 px-3 py-1 text-[11px] uppercase tracking-[0.12em] text-[#FF4D1C] hover:bg-[#FF4D1C] hover:text-[#09090B] transition-colors cursor-pointer disabled:opacity-50"
+                onClick={logout}
+                className="inline-flex items-center gap-1.5 border border-[#09090B] bg-white px-3.5 py-2 font-mono text-[11px] uppercase tracking-[0.14em] text-[#09090B] hover:bg-[#09090B] hover:text-[#F4F3EF] transition-colors cursor-pointer"
               >
-                <UserCheck className="h-3 w-3" aria-hidden="true" />
-                <span>Escalate to Human</span>
+                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Sign Out</span>
               </button>
+            )}
+          </div>
+        </div>
+
+        {/* Workbench Container */}
+        <div className="mt-10 border border-[#09090B] bg-[#09090B] text-[#F4F3EF] shadow-[10px_10px_0px_#FF4D1C]">
+          {authLoading ? (
+            <div className="p-12 text-center font-mono text-xs text-[#A1A1AA]">
+              Verifying session...
             </div>
-
-            {/* Messages */}
-            <div
-              role="log"
-              aria-live="polite"
-              aria-relevant="additions"
-              aria-busy={isProcessing}
-              aria-label="Prototype conversation transcript"
-              className="flex-1 overflow-y-auto p-6 space-y-5"
-            >
-              {messages.map((msg) => (
-                <div
-                  key={msg.id}
-                  className={`flex gap-3.5 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
-                >
-                  {msg.role !== 'user' && (
-                    <div
-                      className="h-8 w-8 shrink-0 border border-[#FF4D1C] bg-[#FF4D1C]/10 flex items-center justify-center text-[#FF4D1C]"
-                      aria-hidden="true"
+          ) : !isAuthenticated ? (
+            <AuthPanel />
+          ) : (
+            <div className="grid grid-cols-1 lg:grid-cols-12">
+              {/* Left: Conversation Thread */}
+              <div className="lg:col-span-7 flex flex-col border-b lg:border-b-0 lg:border-r border-[#27272A] min-h-[520px] max-h-[600px]">
+                {/* Conversation Controls Bar */}
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#27272A] px-5 py-3.5 font-mono text-xs">
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
+                    <span className="h-2 w-2 rounded-full bg-[#00E5FF] shrink-0" aria-hidden="true" />
+                    <label htmlFor="conversation-select" className="sr-only">
+                      Select conversation
+                    </label>
+                    <select
+                      id="conversation-select"
+                      value={activeConversationId ?? ''}
+                      disabled={loadingConversations || conversations.length === 0}
+                      onChange={(e) => void handleSelectConversation(e.target.value)}
+                      className="bg-[#141418] border border-[#27272A] px-3 py-1.5 text-xs text-[#F4F3EF] max-w-[240px] truncate focus:outline-none focus:border-[#FF4D1C]"
                     >
-                      <Bot className="h-4 w-4" />
-                    </div>
-                  )}
+                      {conversations.length === 0 ? (
+                        <option value="">No conversations yet</option>
+                      ) : (
+                        conversations.map((conv) => (
+                          <option key={conv._id} value={conv._id}>
+                            {conv.title} ({conv.status})
+                          </option>
+                        ))
+                      )}
+                    </select>
 
-                  <div
-                    className={`max-w-[82%] border p-4 text-sm leading-relaxed ${
-                      msg.role === 'user'
-                        ? 'border-[#F4F3EF] bg-[#F4F3EF] text-[#09090B]'
-                        : 'border-[#27272A] bg-[#141418] text-[#F4F3EF]'
-                    }`}
-                  >
-                    <p>{msg.text}</p>
-                    {msg.citation && (
-                      <div className="mt-3 flex items-center gap-1.5 font-mono text-[11px] text-[#00E5FF]">
-                        <FileCode2 className="h-3 w-3" aria-hidden="true" />
-                        <span>SOURCE: {msg.citation}</span>
-                      </div>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => setShowNewConvForm((prev) => !prev)}
+                      className="inline-flex items-center gap-1 border border-[#27272A] px-2.5 py-1.5 text-[11px] uppercase text-[#F4F3EF] hover:border-[#FF4D1C] cursor-pointer"
+                    >
+                      <MessageSquarePlus className="h-3.5 w-3.5 text-[#FF4D1C]" aria-hidden="true" />
+                      <span>New</span>
+                    </button>
                   </div>
 
-                  {msg.role === 'user' && (
-                    <div
-                      className="h-8 w-8 shrink-0 border border-[#27272A] bg-[#141418] flex items-center justify-center text-[#F4F3EF]"
-                      aria-hidden="true"
+                  {activeConversationId && (
+                    <button
+                      type="button"
+                      onClick={() => void handleEscalateConversation()}
+                      disabled={escalating || isSending}
+                      className="inline-flex items-center gap-1.5 border border-[#FF4D1C]/60 px-3 py-1.5 text-[11px] uppercase tracking-[0.12em] text-[#FF4D1C] hover:bg-[#FF4D1C] hover:text-[#09090B] transition-colors cursor-pointer disabled:opacity-50"
                     >
-                      <User className="h-4 w-4" />
+                      <UserCheck className="h-3 w-3" aria-hidden="true" />
+                      <span>{escalating ? 'Escalating...' : 'Escalate to Human'}</span>
+                    </button>
+                  )}
+                </div>
+
+                {showNewConvForm && (
+                  <form
+                    onSubmit={handleCreateConversation}
+                    className="border-b border-[#27272A] bg-[#141418] px-5 py-3 flex items-center gap-2"
+                  >
+                    <input
+                      type="text"
+                      value={newConvTitle}
+                      onChange={(e) => setNewConvTitle(e.target.value)}
+                      placeholder="Conversation title (e.g. Webhook 429 errors)"
+                      aria-label="New conversation title"
+                      className="flex-1 bg-[#09090B] border border-[#27272A] px-3 py-1.5 text-xs text-[#F4F3EF] focus:outline-none focus:border-[#FF4D1C]"
+                    />
+                    <button
+                      type="submit"
+                      disabled={creatingConv}
+                      className="bg-[#FF4D1C] px-3.5 py-1.5 font-mono text-[11px] uppercase text-[#09090B] font-semibold cursor-pointer"
+                    >
+                      {creatingConv ? 'Creating...' : 'Create'}
+                    </button>
+                  </form>
+                )}
+
+                {errorBanner && (
+                  <div
+                    role="alert"
+                    className="border-b border-[#FF4D1C] bg-[#FF4D1C]/10 px-5 py-2.5 font-mono text-xs text-[#FF4D1C] flex items-center justify-between gap-3"
+                  >
+                    <span>{errorBanner}</span>
+                    <button
+                      type="button"
+                      onClick={() => setErrorBanner(null)}
+                      className="underline text-[11px] cursor-pointer"
+                    >
+                      Dismiss
+                    </button>
+                  </div>
+                )}
+
+                {/* Messages */}
+                <div
+                  role="log"
+                  aria-live="polite"
+                  aria-relevant="additions"
+                  aria-busy={isSending || loadingMessages}
+                  aria-label="Conversation transcript"
+                  className="flex-1 overflow-y-auto p-6 space-y-5"
+                >
+                  {loadingMessages ? (
+                    <div className="font-mono text-xs text-[#A1A1AA]">
+                      Loading conversation history...
+                    </div>
+                  ) : messages.length === 0 ? (
+                    <div className="border border-[#27272A] bg-[#141418] p-5 text-sm text-[#A1A1AA]">
+                      Send a customer support message below to query the knowledge base and
+                      receive a grounded Gemini AI response.
+                    </div>
+                  ) : (
+                    messages.map((msg) => {
+                      const isUser = msg.senderType === 'customer'
+                      const citations: CitationItem[] = msg.metadata?.citations ?? []
+                      const evidenceStatus = msg.metadata?.evidenceStatus
+
+                      return (
+                        <div
+                          key={msg._id}
+                          className={`flex gap-3.5 ${isUser ? 'justify-end' : 'justify-start'}`}
+                        >
+                          {!isUser && (
+                            <div
+                              className="h-8 w-8 shrink-0 border border-[#FF4D1C] bg-[#FF4D1C]/10 flex items-center justify-center text-[#FF4D1C]"
+                              aria-hidden="true"
+                            >
+                              <Bot className="h-4 w-4" />
+                            </div>
+                          )}
+
+                          <div
+                            className={`max-w-[84%] border p-4 text-sm leading-relaxed ${
+                              isUser
+                                ? 'border-[#F4F3EF] bg-[#F4F3EF] text-[#09090B]'
+                                : 'border-[#27272A] bg-[#141418] text-[#F4F3EF]'
+                            }`}
+                          >
+                            <p className="whitespace-pre-line">{msg.content}</p>
+
+                            {!isUser && evidenceStatus && (
+                              <div className="mt-3 flex flex-wrap items-center gap-2">
+                                <span
+                                  className={`px-2 py-0.5 font-mono text-[10px] uppercase ${getEvidenceBadgeClass(
+                                    evidenceStatus
+                                  )}`}
+                                >
+                                  EVIDENCE: {evidenceStatus}
+                                </span>
+                              </div>
+                            )}
+
+                            {!isUser && citations.length > 0 && (
+                              <div className="mt-2.5 space-y-1">
+                                {citations.map((c) => (
+                                  <div
+                                    key={c.articleId}
+                                    className="flex items-center gap-1.5 font-mono text-[11px] text-[#00E5FF]"
+                                  >
+                                    <FileCode2 className="h-3 w-3 shrink-0" aria-hidden="true" />
+                                    <span>
+                                      {c.title} ({c.articleId.slice(-6)})
+                                    </span>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+
+                          {isUser && (
+                            <div
+                              className="h-8 w-8 shrink-0 border border-[#27272A] bg-[#141418] flex items-center justify-center text-[#F4F3EF]"
+                              aria-hidden="true"
+                            >
+                              <User className="h-4 w-4" />
+                            </div>
+                          )}
+                        </div>
+                      )
+                    })
+                  )}
+
+                  {isSending && (
+                    <div className="flex items-center gap-2 font-mono text-xs text-[#A1A1AA]">
+                      <span
+                        className={`h-2 w-2 bg-[#FF4D1C] ${
+                          reducedMotion ? '' : 'animate-ping'
+                        }`}
+                        aria-hidden="true"
+                      />
+                      <span>Retrieving knowledge &amp; generating grounded reply...</span>
                     </div>
                   )}
                 </div>
-              ))}
 
-              {isProcessing && (
-                <div className="flex items-center gap-2 font-mono text-xs text-[#A1A1AA]">
-                  <span
-                    className={`h-2 w-2 bg-[#FF4D1C] ${reducedMotion ? '' : 'animate-ping'}`}
-                    aria-hidden="true"
+                {showEscalationBanner && (
+                  <div className="border-t border-[#FF4D1C]/50 bg-[#FF4D1C]/10 px-5 py-2.5 flex items-center justify-between gap-3 font-mono text-xs">
+                    <span className="flex items-center gap-2 text-[#FF4D1C]">
+                      <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>Human escalation recommended for this conversation.</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void handleEscalateConversation()}
+                      disabled={escalating}
+                      className="border border-[#FF4D1C] px-2.5 py-1 text-[11px] uppercase text-[#F4F3EF] hover:bg-[#FF4D1C] hover:text-[#09090B] cursor-pointer"
+                    >
+                      {escalating ? 'Creating...' : 'Create Ticket'}
+                    </button>
+                  </div>
+                )}
+
+                {/* Input Bar */}
+                <form
+                  onSubmit={handleSendMessage}
+                  className="border-t border-[#27272A] p-4 flex items-center gap-3 bg-[#09090B]"
+                >
+                  <input
+                    type="text"
+                    value={inputValue}
+                    onChange={(e) => setInputValue(e.target.value)}
+                    placeholder="Ask a support question..."
+                    aria-label="Send a customer support message"
+                    className="flex-1 bg-[#141418] border border-[#27272A] px-4 py-3 text-sm text-[#F4F3EF] placeholder:text-[#71717A] focus:outline-none focus:border-[#FF4D1C]"
                   />
-                  <span>Grounding against knowledge index...</span>
-                </div>
-              )}
-            </div>
-
-            {/* Input Bar */}
-            <form
-              onSubmit={handleSubmit}
-              className="border-t border-[#27272A] p-4 flex items-center gap-3 bg-[#09090B]"
-            >
-              <input
-                type="text"
-                value={inputValue}
-                onChange={(e) => setInputValue(e.target.value)}
-                placeholder="Ask about billing, API 429s, SAML SSO, or request a human..."
-                aria-label="Ask the Kairo prototype a support question"
-                className="flex-1 bg-[#141418] border border-[#27272A] px-4 py-3 text-sm text-[#F4F3EF] placeholder:text-[#71717A] focus:outline-none focus:border-[#FF4D1C]"
-              />
-              <button
-                type="submit"
-                disabled={isProcessing || !inputValue.trim()}
-                className="inline-flex items-center gap-2 bg-[#FF4D1C] px-5 py-3 font-mono text-xs uppercase tracking-[0.14em] text-[#09090B] font-semibold hover:bg-[#F4F3EF] transition-colors disabled:opacity-40 cursor-pointer"
-              >
-                <span>Send</span>
-                <Send className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
-            </form>
-          </div>
-
-          {/* Right: Live Triage & Ticket Inspector */}
-          <div
-            className="lg:col-span-5 p-6 sm:p-8 flex flex-col justify-between bg-[#141418]"
-            aria-live="polite"
-            aria-label="Triage and Ticket Inspector"
-          >
-            <div>
-              <div className="flex items-center justify-between border-b border-[#27272A] pb-4 font-mono text-xs">
-                <span className="uppercase tracking-[0.16em] text-[#FF4D1C]">
-                  Triage &amp; Ticket Inspector
-                </span>
-                <Ticket className="h-4 w-4 text-[#A1A1AA]" aria-hidden="true" />
+                  <button
+                    type="submit"
+                    disabled={isSending || !inputValue.trim()}
+                    className="inline-flex items-center gap-2 bg-[#FF4D1C] px-5 py-3 font-mono text-xs uppercase tracking-[0.14em] text-[#09090B] font-semibold hover:bg-[#F4F3EF] transition-colors disabled:opacity-40 cursor-pointer"
+                  >
+                    <span>{isSending ? 'Sending...' : 'Send'}</span>
+                    <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </form>
               </div>
 
-              <dl className="mt-6 space-y-5 font-mono text-xs">
-                <div className="border-b border-[#27272A] pb-3 flex justify-between gap-4">
-                  <dt className="text-[#71717A] uppercase">Detected Intent</dt>
-                  <dd className="text-[#00E5FF] text-right">{ticket.intent}</dd>
+              {/* Right: Tabbed Inspector (Tickets & Knowledge Base) */}
+              <div className="lg:col-span-5 p-6 flex flex-col bg-[#141418] min-h-[520px]">
+                <div className="flex border-b border-[#27272A] mb-5 font-mono text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setInspectorTab('tickets')}
+                    className={`px-4 py-2 uppercase tracking-[0.14em] border-b-2 transition-colors cursor-pointer ${
+                      inspectorTab === 'tickets'
+                        ? 'border-[#FF4D1C] text-[#F4F3EF]'
+                        : 'border-transparent text-[#71717A] hover:text-[#F4F3EF]'
+                    }`}
+                  >
+                    Tickets
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setInspectorTab('knowledge')}
+                    className={`px-4 py-2 uppercase tracking-[0.14em] border-b-2 transition-colors cursor-pointer ${
+                      inspectorTab === 'knowledge'
+                        ? 'border-[#FF4D1C] text-[#F4F3EF]'
+                        : 'border-transparent text-[#71717A] hover:text-[#F4F3EF]'
+                    }`}
+                  >
+                    Knowledge Base
+                  </button>
                 </div>
 
-                <div className="border-b border-[#27272A] pb-3 flex justify-between gap-4">
-                  <dt className="text-[#71717A] uppercase">Ticket ID</dt>
-                  <dd className="text-[#F4F3EF] text-right">{ticket.id}</dd>
-                </div>
-
-                <div className="border-b border-[#27272A] pb-3 flex justify-between gap-4">
-                  <dt className="text-[#71717A] uppercase">Category</dt>
-                  <dd className="text-[#F4F3EF] text-right">{ticket.category}</dd>
-                </div>
-
-                <div className="border-b border-[#27272A] pb-3 flex justify-between gap-4">
-                  <dt className="text-[#71717A] uppercase">Priority</dt>
-                  <dd className="text-[#F4F3EF] text-right">{ticket.priority}</dd>
-                </div>
-
-                <div className="flex justify-between gap-4 items-center">
-                  <dt className="text-[#71717A] uppercase">Workflow Status</dt>
-                  <dd>
-                    <span
-                      className={`inline-block px-2.5 py-1 text-[11px] font-semibold ${
-                        ticket.status === 'ESCALATED'
-                          ? 'bg-[#FF4D1C] text-[#09090B]'
-                          : ticket.status === 'OPEN'
-                          ? 'bg-[#00E5FF]/20 text-[#00E5FF] border border-[#00E5FF]/40'
-                          : 'bg-[#27272A] text-[#A1A1AA]'
-                      }`}
-                    >
-                      {ticket.status}
-                    </span>
-                  </dd>
-                </div>
-              </dl>
+                {inspectorTab === 'tickets' ? (
+                  <TicketsPanel
+                    activeConversationId={activeConversationId}
+                    tickets={tickets}
+                    userRole={user?.role ?? 'customer'}
+                    loading={loadingTickets}
+                    onTicketCreated={(t) => setTickets((prev) => [t, ...prev])}
+                    onTicketUpdated={(updated) =>
+                      setTickets((prev) =>
+                        prev.map((t) => (t._id === updated._id ? updated : t))
+                      )
+                    }
+                  />
+                ) : (
+                  <KnowledgePanel userRole={user?.role ?? 'customer'} />
+                )}
+              </div>
             </div>
-
-            <div className="mt-8 border border-[#27272A] bg-[#09090B] p-4 font-mono text-[11px] text-[#A1A1AA] leading-relaxed">
-              Milestone 1 runs a deterministic frontend simulation. Milestone 2 connects this
-              workbench to Express, MongoDB, and the Gemini API.
-            </div>
-          </div>
+          )}
         </div>
       </div>
     </section>

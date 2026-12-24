@@ -1,41 +1,293 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { AuthProvider } from '../../context/AuthContext'
 import { InteractiveDemoSection } from './InteractiveDemoSection'
 
-describe('InteractiveDemoSection', () => {
+function jsonResponse(data: unknown, status = 200) {
+  return Promise.resolve(
+    new Response(JSON.stringify(data), {
+      status,
+      headers: { 'Content-Type': 'application/json' },
+    })
+  )
+}
+
+describe('InteractiveDemoSection (Live Backend Integration)', () => {
   beforeEach(() => {
-    vi.useFakeTimers()
+    window.localStorage.clear()
   })
 
   afterEach(() => {
-    vi.useRealTimers()
+    vi.unstubAllGlobals()
   })
 
-  it('creates a consistent ticket ID across chat reply and inspector', () => {
-    render(<InteractiveDemoSection />)
-
-    fireEvent.click(screen.getByRole('button', { name: /Duplicate Invoice Charge/i }))
-
-    act(() => {
-      vi.advanceTimersByTime(500)
+  it('renders AuthPanel when unauthenticated and unlocks workbench on login', async () => {
+    const fetchMock = vi.fn((url: string) => {
+      if (url.endsWith('/auth/login')) {
+        return jsonResponse({
+          success: true,
+          data: {
+            token: 'jwt-token-123',
+            user: { _id: 'u1', name: 'Alice', email: 'alice@example.com', role: 'customer' },
+          },
+        })
+      }
+      if (url.endsWith('/conversations')) {
+        return jsonResponse({
+          success: true,
+          data: {
+            conversations: [
+              {
+                _id: 'c1',
+                userId: 'u1',
+                title: 'Webhook 429 issue',
+                channel: 'web',
+                status: 'active',
+                lastMessageAt: new Date().toISOString(),
+                createdAt: new Date().toISOString(),
+              },
+            ],
+          },
+        })
+      }
+      if (url.endsWith('/conversations/c1')) {
+        return jsonResponse({
+          success: true,
+          data: {
+            conversation: {
+              _id: 'c1',
+              userId: 'u1',
+              title: 'Webhook 429 issue',
+              channel: 'web',
+              status: 'active',
+              lastMessageAt: new Date().toISOString(),
+              createdAt: new Date().toISOString(),
+            },
+            messages: [
+              {
+                _id: 'm1',
+                conversationId: 'c1',
+                senderType: 'customer',
+                content: 'Previous question',
+                citations: [],
+                createdAt: new Date().toISOString(),
+              },
+            ],
+          },
+        })
+      }
+      if (url.endsWith('/tickets')) {
+        return jsonResponse({
+          success: true,
+          data: {
+            tickets: [
+              {
+                _id: 't1',
+                ticketNumber: 'KAI-1001',
+                conversationId: 'c1',
+                requesterId: 'u1',
+                subject: 'Duplicate charge',
+                description: 'Charged twice',
+                category: 'billing',
+                status: 'open',
+                priority: 'high',
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+              },
+            ],
+          },
+        })
+      }
+      return jsonResponse({ success: false, message: 'Not found' }, 404)
     })
 
-    const log = screen.getByRole('log')
-    expect(log).toHaveTextContent('#KAI-4092')
+    vi.stubGlobal('fetch', fetchMock)
 
-    const inspector = screen.getByLabelText('Triage and Ticket Inspector')
-    expect(inspector).toHaveTextContent('#KAI-4092')
-    expect(inspector).toHaveTextContent('ESCALATED')
+    render(
+      <AuthProvider>
+        <InteractiveDemoSection />
+      </AuthProvider>
+    )
+
+    expect(screen.getByText(/Protected Workbench/i)).toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText(/Email Address/i), {
+      target: { value: 'alice@example.com' },
+    })
+    fireEvent.change(screen.getByLabelText(/Password/i), {
+      target: { value: 'Password123!' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /Sign In to Workbench/i }))
+
+    await waitFor(() => {
+      expect(screen.getByText(/Previous question/i)).toBeInTheDocument()
+    })
+    expect(screen.getByText('KAI-1001')).toBeInTheDocument()
   })
 
-  it('clears pending timeouts on unmount without errors', () => {
-    const clearTimeoutSpy = vi.spyOn(window, 'clearTimeout')
-    const { unmount } = render(<InteractiveDemoSection />)
+  it('sends message to ai-reply, renders citations and escalation, and creates tickets', async () => {
+    window.localStorage.setItem('kairo_auth_token', 'valid-token')
 
-    fireEvent.click(screen.getByRole('button', { name: /Duplicate Invoice Charge/i }))
-    unmount()
+    const fetchMock = vi.fn((url: string, init?: RequestInit) => {
+      if (url.endsWith('/auth/me')) {
+        return jsonResponse({
+          success: true,
+          data: {
+            user: { _id: 'u1', name: 'Alice', email: 'alice@example.com', role: 'customer' },
+          },
+        })
+      }
+      if (url.endsWith('/conversations')) {
+        return jsonResponse({
+          success: true,
+          data: {
+            conversations: [
+              {
+                _id: 'c1',
+                userId: 'u1',
+                title: 'Rate Limit Help',
+                channel: 'web',
+                status: 'active',
+                lastMessageAt: new Date().toISOString(),
+                createdAt: new Date().toISOString(),
+              },
+            ],
+          },
+        })
+      }
+      if (url.endsWith('/conversations/c1')) {
+        return jsonResponse({
+          success: true,
+          data: {
+            conversation: {
+              _id: 'c1',
+              userId: 'u1',
+              title: 'Rate Limit Help',
+              channel: 'web',
+              status: 'active',
+              lastMessageAt: new Date().toISOString(),
+              createdAt: new Date().toISOString(),
+            },
+            messages: [],
+          },
+        })
+      }
+      if (url.endsWith('/conversations/c1/ai-reply') && init?.method === 'POST') {
+        return jsonResponse(
+          {
+            success: true,
+            data: {
+              userMessage: {
+                _id: 'm2',
+                conversationId: 'c1',
+                senderType: 'customer',
+                content: 'Why am I getting 429s?',
+                citations: [],
+                createdAt: new Date().toISOString(),
+              },
+              assistantMessage: {
+                _id: 'm3',
+                conversationId: 'c1',
+                senderType: 'assistant',
+                content: 'Scale plan upgrades propagate within 5 minutes.',
+                citations: ['676a00000000000000000001'],
+                metadata: {
+                  citations: [
+                    {
+                      articleId: '676a00000000000000000001',
+                      title: 'Scale Plan Rate Limits',
+                    },
+                  ],
+                  evidenceStatus: 'sufficient',
+                  recommendEscalation: true,
+                },
+                createdAt: new Date().toISOString(),
+              },
+              aiResponse: {
+                answer: 'Scale plan upgrades propagate within 5 minutes.',
+                citations: [
+                  {
+                    articleId: '676a00000000000000000001',
+                    title: 'Scale Plan Rate Limits',
+                  },
+                ],
+                evidenceStatus: 'sufficient',
+                recommendEscalation: true,
+                retrievalMethod: 'mongodb-text-search',
+              },
+            },
+          },
+          201
+        )
+      }
+      if (url.endsWith('/tickets') && init?.method === 'POST') {
+        return jsonResponse(
+          {
+            success: true,
+            data: {
+              ticket: {
+                _id: 't2',
+                ticketNumber: 'KAI-1002',
+                conversationId: 'c1',
+                requesterId: 'u1',
+                subject: 'New Ticket',
+                description: 'Need follow-up',
+                category: 'api',
+                status: 'open',
+                priority: 'high',
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+              },
+            },
+          },
+          201
+        )
+      }
+      if (url.endsWith('/tickets')) {
+        return jsonResponse({ success: true, data: { tickets: [] } })
+      }
+      return jsonResponse({ success: false, message: 'Not found' }, 404)
+    })
 
-    expect(clearTimeoutSpy).toHaveBeenCalled()
-    clearTimeoutSpy.mockRestore()
+    vi.stubGlobal('fetch', fetchMock)
+
+    render(
+      <AuthProvider>
+        <InteractiveDemoSection />
+      </AuthProvider>
+    )
+
+    await waitFor(() => {
+      expect(screen.getByLabelText(/Send a customer support message/i)).toBeInTheDocument()
+    })
+
+    fireEvent.change(screen.getByLabelText(/Send a customer support message/i), {
+      target: { value: 'Why am I getting 429s?' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /^Send$/i }))
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Scale plan upgrades propagate within 5 minutes\./i)
+      ).toBeInTheDocument()
+    })
+
+    expect(screen.getByText(/EVIDENCE: sufficient/i)).toBeInTheDocument()
+    expect(screen.getByText(/Scale Plan Rate Limits/i)).toBeInTheDocument()
+    expect(screen.getByText(/Human escalation recommended/i)).toBeInTheDocument()
+
+    // Create a ticket via TicketsPanel
+    fireEvent.click(screen.getByRole('button', { name: /New Ticket/i }))
+    fireEvent.change(screen.getByLabelText(/Ticket subject/i), {
+      target: { value: 'New Ticket' },
+    })
+    fireEvent.change(screen.getByLabelText(/Ticket description/i), {
+      target: { value: 'Need follow-up' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /Submit Ticket/i }))
+
+    await waitFor(() => {
+      expect(screen.getByText('KAI-1002')).toBeInTheDocument()
+    })
   })
 })

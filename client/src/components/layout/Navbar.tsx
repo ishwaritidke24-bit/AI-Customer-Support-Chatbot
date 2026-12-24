@@ -7,7 +7,7 @@ const NAV_LINKS = [
   { label: 'Architecture', href: '#solution' },
   { label: 'Workflow', href: '#workflow' },
   { label: 'Capabilities', href: '#features' },
-  { label: 'Prototype', href: '#demo' },
+  { label: 'Workbench', href: '#demo' },
 ]
 
 export function Navbar() {
