@@ -189,6 +189,11 @@ export const conversationsApi = {
       body: JSON.stringify(payload),
     })
   },
+  remove(id: string) {
+    return request<{ message?: string }>(`/conversations/${id}`, {
+      method: 'DELETE',
+    })
+  },
   aiReply(id: string, message: string) {
     return request<{
       conversation?: ConversationRecord

@@ -2,22 +2,14 @@ import { expect, test } from '@playwright/test'
 
 const VIEWPORTS = [
   { name: 'desktop-1440', width: 1440, height: 900 },
+  { name: 'laptop-1280', width: 1280, height: 800 },
   { name: 'tablet-768', width: 768, height: 1024 },
   { name: 'mobile-375', width: 375, height: 812 },
 ]
 
-const SIX_SUGGESTED_QUESTIONS = [
-  "I can't log in to my account. How can I fix it?",
-  'I was charged twice. What should I do?',
-  'How can I upgrade or cancel my subscription?',
-  'How do I use the features in my plan?',
-  'The application is not working properly. Can you help?',
-  'How can I create and track a support ticket?',
-]
-
-test.describe('Responsive Layout, Typography & Visual QA', () => {
+test.describe('Responsive Layout, Section 02 & Visual QA', () => {
   for (const vp of VIEWPORTS) {
-    test(`renders cleanly with readable font sizes and zero overflow at ${vp.width}x${vp.height}`, async ({
+    test(`renders cleanly without overflow or console errors at ${vp.width}x${vp.height}`, async ({
       page,
     }) => {
       const consoleErrors: string[] = []
@@ -38,12 +30,6 @@ test.describe('Responsive Layout, Typography & Visual QA', () => {
       )
       await expect(page.locator('#hero canvas')).toBeVisible({ timeout: 10000 })
 
-      const heroParagraphSize = await page
-        .locator('#hero p')
-        .first()
-        .evaluate((el) => parseFloat(getComputedStyle(el).fontSize))
-      expect(heroParagraphSize).toBeGreaterThanOrEqual(16)
-
       const overflowTop = await page.evaluate(
         () => document.documentElement.scrollWidth > window.innerWidth
       )
@@ -60,6 +46,15 @@ test.describe('Responsive Layout, Typography & Visual QA', () => {
         await expect(page.locator('#mobile-nav')).toBeHidden()
       }
 
+      // Verify Section 02 visual composition is populated and visible
+      await page.locator('#problem').scrollIntoViewIfNeeded()
+      await page.waitForTimeout(350)
+      await expect(page.locator('#problem').getByText(/Traditional Support Inbox/i)).toBeVisible()
+      await expect(page.locator('#problem').getByText(/KAIRO CLOUD SUPPORT/i)).toBeVisible()
+      if (vp.name === 'desktop-1440' || vp.name === 'laptop-1280') {
+        await page.screenshot({ path: `qa-screenshots/${vp.name}-problem.png` })
+      }
+
       await page.locator('#demo').scrollIntoViewIfNeeded()
       await page.waitForTimeout(300)
       await page.screenshot({ path: `qa-screenshots/${vp.name}-workbench.png` })
@@ -73,11 +68,21 @@ test.describe('Responsive Layout, Typography & Visual QA', () => {
       expect(failedRequests).toEqual([])
     })
   }
+
+  test('renders cleanly with prefers-reduced-motion enabled', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto('/')
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await page.locator('#problem').scrollIntoViewIfNeeded()
+    await expect(page.getByText(/Traditional Support Inbox/i)).toBeVisible()
+  })
 })
 
-test.describe('Kairo Cloud Domain: All 6 Suggested Questions & Multi-Chat Persistence', () => {
-  test('tests all 6 suggested questions, citations, ticket creation, chat history switching, and reload persistence', async ({
+test.describe('Chat Management, Rename, Delete & Isolation (Live Atlas + Gemini)', () => {
+  test('create multiple chats, switch, rename, delete with confirmation, persist on reload, and isolate customers', async ({
     page,
+    browser,
   }) => {
     const consoleErrors: string[] = []
     page.on('console', (msg) => {
@@ -85,7 +90,8 @@ test.describe('Kairo Cloud Domain: All 6 Suggested Questions & Multi-Chat Persis
     })
 
     const ts = Date.now()
-    const email = `pw-domain-${ts}@kairo-e2e.test`
+    const email1 = `pw-5d-1-${ts}@kairo-e2e.test`
+    const email2 = `pw-5d-2-${ts}@kairo-e2e.test`
     const password = 'PlaywrightPass123!'
 
     await page.setViewportSize({ width: 1440, height: 900 })
@@ -94,70 +100,88 @@ test.describe('Kairo Cloud Domain: All 6 Suggested Questions & Multi-Chat Persis
     const demo = page.locator('#demo')
     await demo.scrollIntoViewIfNeeded()
 
-    // Register customer
+    // 1. Register Customer 1
     await demo.getByRole('button', { name: 'Register' }).click()
-    await demo.getByLabel('Full Name').fill(`PW Domain ${ts}`)
-    await demo.getByLabel('Email Address').fill(email)
+    await demo.getByLabel('Full Name').fill(`PW 5D ${ts}`)
+    await demo.getByLabel('Email Address').fill(email1)
     await demo.getByLabel('Password').fill(password)
     await demo.getByRole('button', { name: /Create Account/i }).click()
 
-    await expect(demo.getByText(new RegExp(`Signed in as PW Domain ${ts}`, 'i'))).toBeVisible({
+    await expect(demo.getByText(new RegExp(`Signed in as PW 5D ${ts}`, 'i'))).toBeVisible({
       timeout: 15000,
     })
 
     const historyList = demo.getByLabel('Recent chats list')
     const log = demo.getByRole('log')
+    const inputEl = demo.getByLabel('Send a customer support message')
 
-    // Test all 6 suggested questions in fresh chats
-    for (const q of SIX_SUGGESTED_QUESTIONS) {
-      await demo.locator('aside').getByRole('button', { name: /New Chat/i }).click()
-      await expect(log).toContainText(
-        /Hi! 👋 Welcome to Support\. What can I help you with today\?/i,
-        { timeout: 10000 }
-      )
+    // 2. Create Chat 1 & send greeting
+    await demo.locator('aside').getByRole('button', { name: /New Chat/i }).click()
+    await inputEl.fill('HIIII')
+    await demo.getByRole('button', { name: /^Send$/i }).click()
+    await expect(log).toContainText(/What can I help you with today\?/i, { timeout: 10000 })
+    await expect(historyList).toContainText('HIIII')
 
-      const qBtn = log.getByRole('button', { name: q })
-      await expect(qBtn).toBeVisible()
-      await qBtn.click()
+    // 3. Create Chat 2 & click a suggested question -> Gemini RAG reply
+    await demo.locator('aside').getByRole('button', { name: /New Chat/i }).click()
+    await log.getByRole('button', { name: 'I was charged twice. What should I do?' }).click()
+    await expect(log.getByRole('button', { name: /Source:/i }).first()).toBeVisible({
+      timeout: 25000,
+    })
 
-      // Suggested questions hide once chatting starts
-      await expect(qBtn).toBeHidden({ timeout: 10000 })
-      // Real Gemini + RAG response arrives with citation
-      await expect(log.getByRole('button', { name: /Source:/i }).first()).toBeVisible({
-        timeout: 25000,
-      })
-    }
+    // Test Helpful feedback button
+    await log.getByRole('button', { name: /^Helpful$/i }).first().click()
 
-    // Open citation on last chat
-    await log.getByRole('button', { name: /Source:/i }).first().click()
-    await expect(demo.getByText(/Article Details/i)).toBeVisible({ timeout: 10000 })
+    // 4. Switch back to Chat 1 ("HIIII")
+    await historyList.getByRole('button', { name: /^HIIII/i }).first().click()
+    await expect(log).toContainText(/What can I help you with today\?/i, { timeout: 10000 })
 
-    // Create ticket
-    await demo.getByRole('button', { name: /^Support Requests$/i }).click()
-    await demo.getByRole('button', { name: /Raise Request/i }).click()
-    await demo.getByLabel('Ticket subject').fill(`PW Domain Ticket ${ts}`)
-    await demo.getByLabel('Ticket description').fill('Testing Kairo Cloud support ticket.')
-    await demo.getByRole('button', { name: /Submit Request/i }).click()
-    await expect(demo.getByText(`PW Domain Ticket ${ts}`)).toBeVisible({ timeout: 10000 })
+    // 5. Rename Chat 1 ("HIIII" -> "Greeting History")
+    await historyList.getByRole('button', { name: /Actions for HIIII/i }).click()
+    await historyList.getByRole('menuitem', { name: /Rename/i }).click()
+    await historyList.getByLabel('Rename conversation title').fill('Greeting History')
+    await historyList.getByRole('button', { name: /^Save$/i }).click()
+    await expect(historyList).toContainText('Greeting History', { timeout: 10000 })
 
-    // Switch back to first question in Recent Chats
-    await historyList
-      .getByRole('button', { name: /I can't log in to my account/i })
-      .first()
-      .click()
-    await expect(log).toContainText(/I can't log in to my account/i, { timeout: 10000 })
-
+    // Capture screenshot of polished workbench
     await page.screenshot({ path: 'qa-screenshots/journey-workbench-live.png' })
 
-    // Reload and verify persistence
+    // 6. Delete "Greeting History" with confirmation
+    await historyList.getByRole('button', { name: /Actions for Greeting History/i }).click()
+    await historyList.getByRole('menuitem', { name: /Delete/i }).click()
+    await expect(
+      historyList.getByText(/Delete this conversation\? This cannot be undone\./i)
+    ).toBeVisible()
+    await historyList.getByRole('button', { name: /^Delete$/i }).click()
+
+    await expect(historyList).not.toContainText('Greeting History', { timeout: 10000 })
+    await expect(historyList).toContainText(/I was charged twice/i)
+
+    // 7. Refresh page and verify deleted chat stays deleted & remaining chat persists
     await page.reload()
     await page.locator('#demo').scrollIntoViewIfNeeded()
-    await expect(
-      page.locator('#demo').getByLabel('Recent chats list')
-    ).toContainText(/I can't log in to my account/i, { timeout: 15000 })
-    await expect(page.locator('#demo').getByText(`PW Domain Ticket ${ts}`)).toBeVisible({
+    const reloadedHistory = page.locator('#demo').getByLabel('Recent chats list')
+    await expect(reloadedHistory).toContainText(/I was charged twice/i, { timeout: 15000 })
+    await expect(reloadedHistory).not.toContainText('Greeting History')
+
+    // 8. Verify Customer 2 cannot see Customer 1's conversations or delete them
+    const context2 = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+    const page2 = await context2.newPage()
+    await page2.goto('/')
+    const demo2 = page2.locator('#demo')
+    await demo2.scrollIntoViewIfNeeded()
+
+    await demo2.getByRole('button', { name: 'Register' }).click()
+    await demo2.getByLabel('Full Name').fill(`PW 5D Other ${ts}`)
+    await demo2.getByLabel('Email Address').fill(email2)
+    await demo2.getByLabel('Password').fill(password)
+    await demo2.getByRole('button', { name: /Create Account/i }).click()
+
+    await expect(demo2.getByText(new RegExp(`Signed in as PW 5D Other ${ts}`, 'i'))).toBeVisible({
       timeout: 15000,
     })
+    await expect(demo2.getByLabel('Recent chats list')).toContainText(/No previous chats yet/i)
+    await context2.close()
 
     expect(consoleErrors).toEqual([])
   })

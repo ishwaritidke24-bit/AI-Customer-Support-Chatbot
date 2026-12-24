@@ -1,10 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
-import { AlertTriangle, Clock, Repeat, Terminal } from 'lucide-react'
+import {
+  AlertTriangle,
+  ArrowDown,
+  CheckCircle2,
+  Clock,
+  Inbox,
+  MessageSquare,
+  Repeat,
+  Search,
+} from 'lucide-react'
 import { gsap, ScrollTrigger } from '../../lib/gsap'
 import { SectionIndex } from '../ui/SectionIndex'
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion'
 
-const FAILURE_MODES = [
+const PAIN_POINTS = [
   {
     id: 'entropy',
     code: '01',
@@ -12,9 +21,8 @@ const FAILURE_MODES = [
     metric: '48h+',
     metricLabel: 'Typical Email Wait',
     description:
-      'Can’t get a reply without waiting days? Sending an email or filling out a form often leaves you stuck in a slow queue.',
+      'Messages pile up in a slow inbox. Simple questions wait days behind complex requests.',
     icon: Clock,
-    fragment: 'Question: "Can I get a quick answer right now?"',
   },
   {
     id: 'amnesia',
@@ -23,20 +31,18 @@ const FAILURE_MODES = [
     metric: '3x',
     metricLabel: 'Same Details Repeated',
     description:
-      'Tired of explaining your issue over and over? Traditional support makes you repeat your details every time you talk to someone new.',
+      'Every time your ticket moves to a new person, you have to explain the same problem all over again.',
     icon: Repeat,
-    fragment: 'Question: "Why do I have to explain this again?"',
   },
   {
     id: 'deadend',
     code: '03',
     title: 'Searching Long Pages',
-    metric: '0%',
-    metricLabel: 'Fun Reading Manuals',
+    metric: '24+',
+    metricLabel: 'Pages to Read',
     description:
-      'Can’t find the answer you’re looking for? Digging through dozens of long help articles just to solve one simple problem wastes your time.',
+      'Digging through dozens of long help articles just to find one answer wastes your time.',
     icon: AlertTriangle,
-    fragment: 'Question: "Where is the exact answer I need?"',
   },
 ]
 
@@ -57,13 +63,13 @@ export function ProblemSection() {
         ScrollTrigger.create({
           trigger: triggerRef.current,
           start: 'top top',
-          end: '+=1800',
+          end: '+=1600',
           pin: true,
           scrub: 0.4,
           onUpdate: (self) => {
             const idx = Math.min(
-              FAILURE_MODES.length - 1,
-              Math.floor(self.progress * FAILURE_MODES.length)
+              PAIN_POINTS.length - 1,
+              Math.floor(self.progress * PAIN_POINTS.length)
             )
             if (lastIndexRef.current !== idx) {
               lastIndexRef.current = idx
@@ -71,17 +77,41 @@ export function ProblemSection() {
             }
           },
         })
+
+        gsap.to('.chaos-layer-1', {
+          y: -14,
+          x: -8,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: triggerRef.current,
+            start: 'top top',
+            end: '+=1600',
+            scrub: true,
+          },
+        })
+
+        gsap.to('.chaos-layer-2', {
+          y: -8,
+          x: 10,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: triggerRef.current,
+            start: 'top top',
+            end: '+=1600',
+            scrub: true,
+          },
+        })
       })
 
-      gsap.from('.problem-card', {
-        y: 30,
-        opacity: 0,
-        stagger: 0.12,
-        duration: 0.7,
+      gsap.from('.problem-visual-el', {
+        y: 18,
+        stagger: 0.06,
+        duration: 0.5,
         ease: 'power2.out',
+        clearProps: 'transform',
         scrollTrigger: {
           trigger: sectionRef.current,
-          start: 'top 75%',
+          start: 'top 85%',
         },
       })
     }, sectionRef)
@@ -101,43 +131,68 @@ export function ProblemSection() {
     <section
       id="problem"
       ref={sectionRef}
-      className="relative bg-[#F4F3EF] text-[#09090B] bg-grid-light border-t border-[#D4D3CE]"
+      className="relative bg-[#F4F3EF] text-[#09090B] bg-grid-light border-t border-[#D4D3CE] overflow-hidden"
     >
       <div
         ref={triggerRef}
-        className="mx-auto max-w-[1440px] px-6 md:px-12 py-24 lg:py-0 lg:min-h-screen flex flex-col justify-center"
+        className="mx-auto max-w-[1440px] px-5 sm:px-8 md:px-12 py-20 lg:py-0 lg:min-h-screen flex flex-col justify-center"
       >
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
-          {/* Left editorial narrative */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+          {/* Left Narrative + Interactive Pain-Point Selectors */}
           <div className="lg:col-span-5">
             <SectionIndex index="02" label="Why Support Feels Hard" theme="light" />
 
-            <h2 className="mt-8 text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-[-0.03em] leading-[1.02]">
+            <h2 className="mt-6 text-4xl sm:text-5xl lg:text-[3.5rem] font-semibold tracking-[-0.03em] leading-[1.03]">
               Support shouldn&apos;t be{' '}
-              <span className="font-serif italic font-normal text-[#FF4D1C]">complicated.</span>
+              <span className="font-serif italic font-normal text-[#FF4D1C]">
+                complicated.
+              </span>
             </h2>
 
-            <p className="mt-6 text-base sm:text-lg text-[#52525B] leading-relaxed">
-              Getting help with a simple question shouldn&apos;t mean waiting days for a reply
-              or reading through pages of documentation.
+            <p className="mt-5 text-base sm:text-lg text-[#52525B] leading-relaxed">
+              Getting help with your account, billing, or app shouldn&apos;t mean waiting
+              days for a reply or repeating yourself.
             </p>
 
-            {/* Desktop scroll indicator steps */}
-            <div className="mt-10 hidden lg:flex flex-col gap-3 border-l border-[#D4D3CE] pl-5">
-              {FAILURE_MODES.map((mode, i) => {
+            <div className="mt-8 space-y-3">
+              {PAIN_POINTS.map((item, i) => {
+                const Icon = item.icon
                 const isActive = i === activeIndex
                 return (
                   <button
-                    key={mode.id}
+                    key={item.id}
                     type="button"
                     aria-pressed={isActive}
                     onClick={() => selectIndex(i)}
-                    className={`text-left transition-all duration-300 cursor-pointer ${
-                      isActive ? 'opacity-100 translate-x-1' : 'opacity-40 hover:opacity-75'
+                    className={`w-full text-left border p-4 transition-all duration-300 cursor-pointer flex items-start gap-3.5 ${
+                      isActive
+                        ? 'border-[#09090B] bg-[#09090B] text-[#F4F3EF] shadow-[5px_5px_0px_#FF4D1C]'
+                        : 'border-[#D4D3CE] bg-white/75 text-[#09090B] hover:border-[#09090B]/50'
                     }`}
                   >
-                    <div className="font-mono text-xs uppercase tracking-[0.16em] text-[#FF4D1C]">
-                      {mode.code} — {mode.title}
+                    <span
+                      className={`mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center border ${
+                        isActive
+                          ? 'border-[#FF4D1C] text-[#FF4D1C]'
+                          : 'border-[#D4D3CE] text-[#52525B]'
+                      }`}
+                    >
+                      <Icon className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-base font-semibold">{item.title}</span>
+                        <span className="font-mono text-sm font-semibold text-[#FF4D1C]">
+                          {item.metric}
+                        </span>
+                      </div>
+                      <p
+                        className={`mt-1 text-[15px] leading-snug ${
+                          isActive ? 'text-[#D4D4D8]' : 'text-[#52525B]'
+                        }`}
+                      >
+                        {item.description}
+                      </p>
                     </div>
                   </button>
                 )
@@ -145,79 +200,122 @@ export function ProblemSection() {
             </div>
           </div>
 
-          {/* Right stacked architectural failure cards */}
-          <div className="lg:col-span-7 flex flex-col gap-4">
-            {FAILURE_MODES.map((mode, i) => {
-              const Icon = mode.icon
-              const isActive = i === activeIndex
-              return (
-                <button
-                  key={mode.id}
-                  type="button"
-                  aria-pressed={isActive}
-                  onClick={() => selectIndex(i)}
-                  className={`problem-card w-full text-left border transition-all duration-500 p-5 sm:p-6 cursor-pointer ${
-                    isActive
-                      ? 'border-[#09090B] bg-[#09090B] text-[#F4F3EF] shadow-[8px_8px_0px_#FF4D1C]'
-                      : 'border-[#D4D3CE] bg-[#E6E4DD]/50 text-[#09090B] lg:opacity-60 hover:opacity-100'
+          {/* Right Visual Composition: From Scattered Support to Simple Answers */}
+          <div className="lg:col-span-7">
+            <div className="border border-[#09090B] bg-[#E6E4DD]/70 p-5 sm:p-7 space-y-5 shadow-[8px_8px_0px_#09090B]">
+              {/* Top Bar: Traditional Support Inbox Chaos */}
+              <div className="problem-visual-el flex flex-wrap items-center justify-between gap-3 border-b border-[#D4D3CE] pb-4">
+                <div className="flex items-center gap-2.5">
+                  <Inbox className="h-5 w-5 text-[#FF4D1C]" aria-hidden="true" />
+                  <span className="font-mono text-sm font-semibold uppercase tracking-[0.08em] text-[#09090B]">
+                    Traditional Support Inbox
+                  </span>
+                </div>
+                <span className="bg-[#FF4D1C] px-3 py-1 font-mono text-[13px] font-semibold text-[#09090B]">
+                  142 PENDING REPLIES
+                </span>
+              </div>
+
+              {/* Layered Scattered UI Fragments */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div
+                  className={`problem-visual-el chaos-layer-1 border p-4 bg-white transition-all duration-300 ${
+                    activeIndex === 0
+                      ? 'border-[#FF4D1C] shadow-[4px_4px_0px_#FF4D1C]'
+                      : 'border-[#D4D3CE]'
                   }`}
                 >
-                  <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div className="flex items-center gap-3">
-                      <span
-                        className={`inline-flex h-9 w-9 items-center justify-center border ${
-                          isActive
-                            ? 'border-[#FF4D1C] text-[#FF4D1C]'
-                            : 'border-[#D4D3CE] text-[#52525B]'
-                        }`}
-                      >
-                        <Icon className="h-4 w-4" aria-hidden="true" />
-                      </span>
-                      <div>
-                        <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#FF4D1C]">
-                          {mode.code}
-                        </div>
-                        <h3 className="text-xl sm:text-2xl font-semibold tracking-tight">
-                          {mode.title}
-                        </h3>
-                      </div>
-                    </div>
-
-                    <div className="text-right">
-                      <div className="font-mono text-2xl sm:text-3xl font-semibold tracking-tight">
-                        {mode.metric}
-                      </div>
-                      <div
-                        className={`font-mono text-[10px] uppercase tracking-[0.15em] ${
-                          isActive ? 'text-[#A1A1AA]' : 'text-[#52525B]'
-                        }`}
-                      >
-                        {mode.metricLabel}
-                      </div>
-                    </div>
+                  <div className="flex items-center justify-between text-[13px] font-mono text-[#52525B]">
+                    <span>TICKET #88412</span>
+                    <span className="text-[#FF4D1C] font-semibold">48h WAIT</span>
                   </div>
-
-                  <p
-                    className={`mt-4 text-base leading-relaxed ${
-                      isActive ? 'text-[#D4D4D8]' : 'text-[#52525B]'
-                    }`}
-                  >
-                    {mode.description}
+                  <p className="mt-2 text-[15px] font-medium text-[#09090B]">
+                    &ldquo;Still waiting for a reply about my billing issue...&rdquo;
                   </p>
-
-                  <div
-                    className={`mt-5 flex items-center gap-2.5 border-t pt-3 font-mono text-sm ${
-                      isActive
-                        ? 'border-[#27272A] text-[#A1A1AA]'
-                        : 'border-[#D4D3CE] text-[#52525B]'
-                    }`}
-                  >
-                    <Terminal className="h-3.5 w-3.5 shrink-0 text-[#FF4D1C]" aria-hidden="true" />
-                    <span className="truncate">{mode.fragment}</span>
+                  <div className="mt-3 text-[13px] text-[#52525B]">
+                    Status: Unassigned in queue
                   </div>
-                </button>
-              )
-            })}
+                </div>
+
+                <div
+                  className={`problem-visual-el chaos-layer-2 border p-4 bg-white transition-all duration-300 ${
+                    activeIndex === 1
+                      ? 'border-[#FF4D1C] shadow-[4px_4px_0px_#FF4D1C]'
+                      : 'border-[#D4D3CE]'
+                  }`}
+                >
+                  <div className="flex items-center justify-between text-[13px] font-mono text-[#52525B]">
+                    <span>HANDOFF #3</span>
+                    <span className="text-[#FF4D1C] font-semibold">REPEATED</span>
+                  </div>
+                  <p className="mt-2 text-[15px] font-medium text-[#09090B]">
+                    &ldquo;Could you please explain your account problem again?&rdquo;
+                  </p>
+                  <div className="mt-3 text-[13px] text-[#52525B]">
+                    Previous chat details lost
+                  </div>
+                </div>
+
+                <div
+                  className={`problem-visual-el sm:col-span-2 border p-4 bg-white transition-all duration-300 flex flex-wrap items-center justify-between gap-3 ${
+                    activeIndex === 2
+                      ? 'border-[#FF4D1C] shadow-[4px_4px_0px_#FF4D1C]'
+                      : 'border-[#D4D3CE]'
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <Search className="h-5 w-5 text-[#FF4D1C] shrink-0" aria-hidden="true" />
+                    <div>
+                      <div className="text-[15px] font-semibold text-[#09090B]">
+                        Confusing Help Pages
+                      </div>
+                      <div className="text-sm text-[#52525B]">
+                        24 articles searched • Still no clear answer
+                      </div>
+                    </div>
+                  </div>
+                  <span className="border border-[#D4D3CE] px-3 py-1 font-mono text-[13px] text-[#52525B]">
+                    NO DIRECT ANSWER
+                  </span>
+                </div>
+              </div>
+
+              {/* Transition Arrow */}
+              <div className="problem-visual-el flex items-center justify-center gap-2 py-1 font-mono text-sm uppercase tracking-[0.12em] text-[#09090B]">
+                <ArrowDown className="h-4 w-4 text-[#FF4D1C]" aria-hidden="true" />
+                <span>From scattered support to one simple answer</span>
+                <ArrowDown className="h-4 w-4 text-[#FF4D1C]" aria-hidden="true" />
+              </div>
+
+              {/* Foreground Contrast: Kairo Cloud Simple Experience */}
+              <div className="problem-visual-el border border-[#09090B] bg-[#09090B] text-[#F4F3EF] p-5 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#27272A] pb-3">
+                  <div className="flex items-center gap-2 font-mono text-sm text-[#00E5FF]">
+                    <MessageSquare className="h-4 w-4" aria-hidden="true" />
+                    <span>KAIRO CLOUD SUPPORT</span>
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 text-[13px] text-[#00E5FF]">
+                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                    <span>Instant Answer + Ticket Ready</span>
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[15px]">
+                  <div className="border border-[#27272A] bg-[#141418] p-3.5">
+                    <div className="text-[13px] text-[#A1A1AA] mb-1">You ask:</div>
+                    <div className="text-[#F4F3EF]">
+                      &ldquo;I was charged twice. What should I do?&rdquo;
+                    </div>
+                  </div>
+                  <div className="border border-[#FF4D1C]/50 bg-[#141418] p-3.5">
+                    <div className="text-[13px] text-[#FF4D1C] mb-1">Kairo answers:</div>
+                    <div className="text-[#F4F3EF]">
+                      Clear billing steps + source article + option to raise ticket #KAI-1001.
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>

@@ -28,6 +28,11 @@ router.patch(
   validate(updateConversationSchema),
   conversationController.update
 )
+router.delete(
+  '/:id',
+  validate(conversationIdParamSchema, 'params'),
+  conversationController.remove
+)
 router.get(
   '/:id/messages',
   validate(conversationIdParamSchema, 'params'),

@@ -75,3 +75,11 @@ export const aiReply = asyncHandler(async (req: Request, res: Response) => {
     data: result,
   })
 })
+
+export const remove = asyncHandler(async (req: Request, res: Response) => {
+  await conversationService.deleteConversation(String(req.params.id), req.user!)
+  res.status(200).json({
+    success: true,
+    message: 'Conversation deleted',
+  })
+})

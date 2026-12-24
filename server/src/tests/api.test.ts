@@ -126,6 +126,34 @@ describe('Kairo API v1', () => {
       .get(`/api/v1/conversations/${convId}`)
       .set('Authorization', `Bearer ${bobToken}`)
     expect(forbidden.status).toBe(403)
+
+    // Create a second conversation for Alice, then test DELETE isolation & message cleanup
+    const conv2Res = await request(app)
+      .post('/api/v1/conversations')
+      .set('Authorization', `Bearer ${aliceToken}`)
+      .send({ title: 'Keep this chat' })
+    const conv2Id = conv2Res.body.data.conversation._id
+
+    // Bob cannot delete Alice's conversation
+    const bobDelete = await request(app)
+      .delete(`/api/v1/conversations/${convId}`)
+      .set('Authorization', `Bearer ${bobToken}`)
+    expect(bobDelete.status).toBe(403)
+
+    // Alice deletes conv1 -> conv1 and its messages are removed, conv2 remains
+    const aliceDelete = await request(app)
+      .delete(`/api/v1/conversations/${convId}`)
+      .set('Authorization', `Bearer ${aliceToken}`)
+    expect(aliceDelete.status).toBe(200)
+
+    const remainingMessages = await Message.find({ conversationId: convId })
+    expect(remainingMessages).toHaveLength(0)
+
+    const listAfter = await request(app)
+      .get('/api/v1/conversations')
+      .set('Authorization', `Bearer ${aliceToken}`)
+    expect(listAfter.body.data.conversations).toHaveLength(1)
+    expect(listAfter.body.data.conversations[0]._id).toBe(conv2Id)
   })
 
   it('creates sequential tickets and restricts assignment to agents/admins', async () => {

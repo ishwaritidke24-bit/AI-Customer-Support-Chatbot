@@ -2,10 +2,15 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   AlertTriangle,
   Bot,
+  Check,
+  Copy,
   FileCode2,
   History,
   MessageSquarePlus,
+  RotateCcw,
   Send,
+  ThumbsDown,
+  ThumbsUp,
   User,
   UserCheck,
   X,
@@ -105,6 +110,11 @@ export function InteractiveDemoSection() {
 
   const [inputValue, setInputValue] = useState('')
   const [errorBanner, setErrorBanner] = useState<string | null>(null)
+  const [lastFailedPrompt, setLastFailedPrompt] = useState<string | null>(null)
+  const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null)
+  const [feedbackByMessageId, setFeedbackByMessageId] = useState<
+    Record<string, 'helpful' | 'not_helpful'>
+  >({})
   const [inspectedArticle, setInspectedArticle] = useState<KnowledgeArticleRecord | null>(null)
 
   const isSendingRef = useRef(false)
@@ -239,6 +249,7 @@ export function InteractiveDemoSection() {
       }
 
       setInputValue('')
+      setLastFailedPrompt(null)
       const res = await conversationsApi.aiReply(targetConversationId, trimmed)
       setMessages((prev) => [...prev, res.userMessage, res.assistantMessage])
 
@@ -263,13 +274,65 @@ export function InteractiveDemoSection() {
         return [merged, ...prev.filter((c) => c._id !== targetConversationId)]
       })
     } catch (err) {
-      setInputValue(trimmed)
+      setLastFailedPrompt(trimmed)
       setErrorBanner(
         err instanceof ApiClientError ? err.message : 'Unable to send your message right now.'
       )
     } finally {
       isSendingRef.current = false
       setIsSending(false)
+    }
+  }
+
+  const handleRenameConversation = async (convId: string, newTitle: string) => {
+    setErrorBanner(null)
+    try {
+      const res = await conversationsApi.update(convId, { title: newTitle })
+      setConversations((prev) =>
+        prev.map((c) => (c._id === convId ? res.conversation : c))
+      )
+    } catch (err) {
+      setErrorBanner(
+        err instanceof ApiClientError ? err.message : 'Unable to rename conversation.'
+      )
+      throw err
+    }
+  }
+
+  const handleDeleteConversation = async (convId: string) => {
+    setErrorBanner(null)
+    try {
+      await conversationsApi.remove(convId)
+      const remaining = conversations.filter((c) => c._id !== convId)
+      setConversations(remaining)
+
+      if (activeConversationId === convId) {
+        if (remaining.length > 0) {
+          const nextId = remaining[0]._id
+          setActiveConversationId(nextId)
+          await loadConversationMessages(nextId)
+        } else {
+          setActiveConversationId(null)
+          setMessages([])
+        }
+      }
+    } catch (err) {
+      setErrorBanner(
+        err instanceof ApiClientError ? err.message : 'Unable to delete conversation.'
+      )
+      throw err
+    }
+  }
+
+  const handleCopyMessage = async (msgId: string, content: string) => {
+    try {
+      await navigator.clipboard.writeText(content)
+      setCopiedMessageId(msgId)
+      window.setTimeout(() => {
+        setCopiedMessageId((prev) => (prev === msgId ? null : prev))
+      }, 2000)
+    } catch {
+      // Clipboard unavailable in some environments
     }
   }
 
@@ -377,6 +440,8 @@ export function InteractiveDemoSection() {
                   creating={creatingConv}
                   onSelect={(id) => void handleSelectConversation(id)}
                   onNewChat={() => void handleNewChat()}
+                  onRename={handleRenameConversation}
+                  onDelete={handleDeleteConversation}
                 />
               </aside>
 
@@ -407,6 +472,8 @@ export function InteractiveDemoSection() {
                       creating={creatingConv}
                       onSelect={(id) => void handleSelectConversation(id)}
                       onNewChat={() => void handleNewChat()}
+                      onRename={handleRenameConversation}
+                      onDelete={handleDeleteConversation}
                     />
                   </div>
                 </div>
@@ -461,16 +528,31 @@ export function InteractiveDemoSection() {
                 {errorBanner && (
                   <div
                     role="alert"
-                    className="border-b border-[#FF4D1C] bg-[#FF4D1C]/10 px-5 py-3 text-sm text-[#FF4D1C] flex items-center justify-between gap-3"
+                    className="border-b border-[#FF4D1C] bg-[#FF4D1C]/10 px-5 py-3 text-sm text-[#FF4D1C] flex flex-wrap items-center justify-between gap-3"
                   >
                     <span>{errorBanner}</span>
-                    <button
-                      type="button"
-                      onClick={() => setErrorBanner(null)}
-                      className="underline text-sm cursor-pointer shrink-0"
-                    >
-                      Dismiss
-                    </button>
+                    <div className="flex items-center gap-3 shrink-0">
+                      {lastFailedPrompt && (
+                        <button
+                          type="button"
+                          onClick={() => void sendTextMessage(lastFailedPrompt)}
+                          className="inline-flex items-center gap-1 border border-[#FF4D1C] px-2.5 py-1 text-[13px] text-[#F4F3EF] hover:bg-[#FF4D1C] hover:text-[#09090B] cursor-pointer"
+                        >
+                          <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Retry</span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setErrorBanner(null)
+                          setLastFailedPrompt(null)
+                        }}
+                        className="underline text-sm cursor-pointer"
+                      >
+                        Dismiss
+                      </button>
+                    </div>
                   </div>
                 )}
 
@@ -597,6 +679,67 @@ export function InteractiveDemoSection() {
                                     <span>Source: {c.title}</span>
                                   </button>
                                 ))}
+                              </div>
+                            )}
+
+                            {!isUser && (
+                              <div className="mt-3 pt-2.5 border-t border-[#27272A] flex flex-wrap items-center justify-between gap-2 text-[13px] text-[#A1A1AA]">
+                                <button
+                                  type="button"
+                                  onClick={() => void handleCopyMessage(msg._id, msg.content)}
+                                  className="inline-flex items-center gap-1 hover:text-[#F4F3EF] cursor-pointer"
+                                >
+                                  {copiedMessageId === msg._id ? (
+                                    <>
+                                      <Check className="h-3.5 w-3.5 text-[#00E5FF]" aria-hidden="true" />
+                                      <span className="text-[#00E5FF]">Copied</span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                                      <span>Copy</span>
+                                    </>
+                                  )}
+                                </button>
+
+                                <div className="flex items-center gap-2">
+                                  <button
+                                    type="button"
+                                    aria-pressed={feedbackByMessageId[msg._id] === 'helpful'}
+                                    onClick={() =>
+                                      setFeedbackByMessageId((prev) => ({
+                                        ...prev,
+                                        [msg._id]: 'helpful',
+                                      }))
+                                    }
+                                    className={`inline-flex items-center gap-1 px-2 py-0.5 border cursor-pointer ${
+                                      feedbackByMessageId[msg._id] === 'helpful'
+                                        ? 'border-[#00E5FF] text-[#00E5FF]'
+                                        : 'border-[#27272A] hover:text-[#F4F3EF]'
+                                    }`}
+                                  >
+                                    <ThumbsUp className="h-3 w-3" aria-hidden="true" />
+                                    <span>Helpful</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    aria-pressed={feedbackByMessageId[msg._id] === 'not_helpful'}
+                                    onClick={() =>
+                                      setFeedbackByMessageId((prev) => ({
+                                        ...prev,
+                                        [msg._id]: 'not_helpful',
+                                      }))
+                                    }
+                                    className={`inline-flex items-center gap-1 px-2 py-0.5 border cursor-pointer ${
+                                      feedbackByMessageId[msg._id] === 'not_helpful'
+                                        ? 'border-[#FF4D1C] text-[#FF4D1C]'
+                                        : 'border-[#27272A] hover:text-[#F4F3EF]'
+                                    }`}
+                                  >
+                                    <ThumbsDown className="h-3 w-3" aria-hidden="true" />
+                                    <span>Not Helpful</span>
+                                  </button>
+                                </div>
                               </div>
                             )}
                           </div>

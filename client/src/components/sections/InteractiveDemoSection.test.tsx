@@ -140,6 +140,25 @@ describe('InteractiveDemoSection (Live Backend Integration)', () => {
           },
         })
       }
+      if (url.endsWith('/conversations/c2') && init?.method === 'PATCH') {
+        return jsonResponse({
+          success: true,
+          data: {
+            conversation: {
+              _id: 'c2',
+              userId: 'u1',
+              title: 'Renamed Chat',
+              channel: 'web',
+              status: 'active',
+              lastMessageAt: new Date().toISOString(),
+              createdAt: new Date().toISOString(),
+            },
+          },
+        })
+      }
+      if (url.endsWith('/conversations/c2') && init?.method === 'DELETE') {
+        return jsonResponse({ success: true, message: 'Conversation deleted' })
+      }
       if (url.endsWith('/conversations') && init?.method === 'POST') {
         return jsonResponse(
           {
@@ -158,6 +177,25 @@ describe('InteractiveDemoSection (Live Backend Integration)', () => {
           },
           201
         )
+      }
+      if (url.endsWith('/conversations/c2') && init?.method === 'PATCH') {
+        return jsonResponse({
+          success: true,
+          data: {
+            conversation: {
+              _id: 'c2',
+              userId: 'u1',
+              title: 'Renamed Chat',
+              channel: 'web',
+              status: 'active',
+              lastMessageAt: new Date().toISOString(),
+              createdAt: new Date().toISOString(),
+            },
+          },
+        })
+      }
+      if (url.endsWith('/conversations/c2') && init?.method === 'DELETE') {
+        return jsonResponse({ success: true, message: 'Conversation deleted' })
       }
       if (url.endsWith('/conversations') && init?.method === 'POST') {
         return jsonResponse(
@@ -375,5 +413,26 @@ describe('InteractiveDemoSection (Live Backend Integration)', () => {
     expect(screen.getByText(/The application is not working properly\. Can you help\?/i)).toBeInTheDocument()
     expect(screen.getByText(/How can I create and track a support ticket\?/i)).toBeInTheDocument()
     expect(screen.getAllByText(/Rate Limit Help/i).length).toBeGreaterThan(0)
+
+    // Rename & Delete New Chat via contextual menu
+    fireEvent.click(screen.getByRole('button', { name: /Actions for New Chat/i }))
+    fireEvent.click(screen.getByRole('menuitem', { name: /Rename/i }))
+    fireEvent.change(screen.getByLabelText(/Rename conversation title/i), {
+      target: { value: 'Renamed Chat' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /^Save$/i }))
+    await waitFor(() => {
+      expect(screen.getAllByText('Renamed Chat').length).toBeGreaterThan(0)
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: /Actions for Renamed Chat/i }))
+    fireEvent.click(screen.getByRole('menuitem', { name: /Delete/i }))
+    expect(
+      screen.getByText(/Delete this conversation\? This cannot be undone\./i)
+    ).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /^Delete$/i }))
+    await waitFor(() => {
+      expect(screen.queryByText('Renamed Chat')).not.toBeInTheDocument()
+    })
   })
 })

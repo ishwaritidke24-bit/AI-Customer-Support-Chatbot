@@ -192,3 +192,17 @@ export async function sendMessageAndGenerateAIReply(
 
   return { conversation, userMessage, assistantMessage, aiResponse }
 }
+
+export async function deleteConversation(
+  conversationId: string,
+  actor: AuthUser
+): Promise<void> {
+  const conversation = await Conversation.findById(conversationId)
+  if (!conversation) {
+    throw new ApiError(404, 'Conversation not found')
+  }
+  assertConversationAccess(conversation, actor)
+
+  await Message.deleteMany({ conversationId: conversation._id })
+  await Conversation.deleteOne({ _id: conversation._id })
+}
