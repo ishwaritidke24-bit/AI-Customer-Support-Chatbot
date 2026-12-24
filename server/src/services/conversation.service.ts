@@ -7,6 +7,11 @@ import {
 } from '../models/Conversation.js'
 import { Message, type IMessage, type MessageSenderType } from '../models/Message.js'
 import { ApiError } from '../utils/ApiError.js'
+import {
+  generateGroundedSupportReply,
+  type GeminiGenerator,
+  type GroundedAIResponse,
+} from './ai.service.js'
 
 function assertConversationAccess(conversation: IConversation, actor: AuthUser): void {
   if (actor.role === 'customer' && conversation.userId.toString() !== actor.id) {
@@ -124,4 +129,58 @@ export async function addMessageToConversation(
   await conversation.save()
 
   return message
+}
+
+export async function sendMessageAndGenerateAIReply(
+  conversationId: string,
+  actor: AuthUser,
+  messageContent: string,
+  geminiClientOverride?: GeminiGenerator | null
+): Promise<{
+  userMessage: IMessage
+  assistantMessage: IMessage
+  aiResponse: GroundedAIResponse
+}> {
+  const conversation = await Conversation.findById(conversationId)
+  if (!conversation) {
+    throw new ApiError(404, 'Conversation not found')
+  }
+  assertConversationAccess(conversation, actor)
+
+  const recentMessages = await Message.find({ conversationId: conversation._id })
+    .sort({ createdAt: -1 })
+    .limit(6)
+
+  const userMessage = await Message.create({
+    conversationId: conversation._id,
+    senderId: actor.id,
+    senderType: actor.role === 'customer' ? 'customer' : 'agent',
+    content: messageContent,
+  })
+
+  const aiResponse = await generateGroundedSupportReply({
+    customerMessage: messageContent,
+    conversationHistory: recentMessages
+      .reverse()
+      .map((m) => ({ senderType: m.senderType, content: m.content })),
+    geminiClientOverride,
+  })
+
+  const assistantMessage = await Message.create({
+    conversationId: conversation._id,
+    senderType: 'assistant',
+    content: aiResponse.answer,
+    citations: aiResponse.citations.map((c) => c.articleId),
+    metadata: {
+      citations: aiResponse.citations,
+      evidenceStatus: aiResponse.evidenceStatus,
+      recommendEscalation: aiResponse.recommendEscalation,
+      retrievalMethod: aiResponse.retrievalMethod,
+    },
+  })
+
+  conversation.lastMessageAt = assistantMessage.createdAt
+  await conversation.save()
+
+  return { userMessage, assistantMessage, aiResponse }
 }

@@ -19,7 +19,9 @@ AI-CustomerSupport/
   - Ref-driven scroll progress (`scrollProgressRef`) to avoid continuous React re-renders
   - Lazy-loaded React Three Fiber `HeroCore` with `IntersectionObserver` + `visibilitychange` demand-based pausing
   - Shared `usePrefersReducedMotion` hook respecting runtime OS motion preferences across GSAP, Lenis, CSS, and Three.js
-- **Interactive Demo**: Frontend customer support workbench prototype with deterministic ticket IDs, knowledge citations, and accessible `aria-live` announcements.
+- **Backend (`server/`)**:
+  - Node.js, Express 5, TypeScript, MongoDB/Mongoose, Zod, JWT + bcryptjs
+  - Grounded AI via `@google/genai` (`ai.service.ts`) + MongoDB `$text` search & tokenized keyword fallback (`retrieval.service.ts`)
 
 ## Running Locally
 

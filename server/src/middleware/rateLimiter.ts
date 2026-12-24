@@ -22,3 +22,14 @@ export const authRateLimiter = rateLimit({
     message: 'Too many authentication attempts, please try again later.',
   },
 })
+
+export const aiRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many AI requests, please slow down or contact a human agent.',
+  },
+})

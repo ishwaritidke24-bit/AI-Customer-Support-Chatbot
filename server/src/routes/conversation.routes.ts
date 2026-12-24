@@ -1,8 +1,10 @@
 import { Router } from 'express'
 import * as conversationController from '../controllers/conversation.controller.js'
 import { authenticate } from '../middleware/auth.js'
+import { aiRateLimiter } from '../middleware/rateLimiter.js'
 import { validate } from '../middleware/validate.js'
 import {
+  aiReplySchema,
   conversationIdParamSchema,
   createConversationSchema,
   createMessageSchema,
@@ -36,6 +38,13 @@ router.post(
   validate(conversationIdParamSchema, 'params'),
   validate(createMessageSchema),
   conversationController.addMessage
+)
+router.post(
+  '/:id/ai-reply',
+  aiRateLimiter,
+  validate(conversationIdParamSchema, 'params'),
+  validate(aiReplySchema),
+  conversationController.aiReply
 )
 
 export default router

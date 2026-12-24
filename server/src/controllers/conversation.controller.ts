@@ -63,3 +63,15 @@ export const listMessages = asyncHandler(async (req: Request, res: Response) => 
     data: { messages },
   })
 })
+
+export const aiReply = asyncHandler(async (req: Request, res: Response) => {
+  const result = await conversationService.sendMessageAndGenerateAIReply(
+    String(req.params.id),
+    req.user!,
+    req.body.message
+  )
+  res.status(201).json({
+    success: true,
+    data: result,
+  })
+})

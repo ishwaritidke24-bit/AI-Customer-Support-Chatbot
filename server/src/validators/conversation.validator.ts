@@ -26,3 +26,7 @@ export const createMessageSchema = z.object({
   citations: z.array(z.string().trim().min(1)).optional(),
   metadata: z.record(z.string(), z.unknown()).optional(),
 })
+
+export const aiReplySchema = z.object({
+  message: z.string().trim().min(1, 'Message is required').max(4000),
+})
