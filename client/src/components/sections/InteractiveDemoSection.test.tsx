@@ -243,6 +243,27 @@ describe('InteractiveDemoSection (Live Backend Integration)', () => {
           201
         )
       }
+      if (url.endsWith('/knowledge/676a00000000000000000001')) {
+        return jsonResponse({
+          success: true,
+          data: {
+            article: {
+              _id: '676a00000000000000000001',
+              title: 'Scale Plan Rate Limits',
+              slug: 'scale-plan-rate-limits',
+              content: 'Edge rate limits propagate within 5 minutes of upgrading.',
+              category: 'api',
+              tags: ['429'],
+              isPublished: true,
+              createdAt: new Date().toISOString(),
+              updatedAt: new Date().toISOString(),
+            },
+          },
+        })
+      }
+      if (url.endsWith('/knowledge')) {
+        return jsonResponse({ success: true, data: { articles: [] } })
+      }
       if (url.endsWith('/tickets')) {
         return jsonResponse({ success: true, data: { tickets: [] } })
       }
@@ -276,7 +297,16 @@ describe('InteractiveDemoSection (Live Backend Integration)', () => {
     expect(screen.getByText(/Scale Plan Rate Limits/i)).toBeInTheDocument()
     expect(screen.getByText(/Human escalation recommended/i)).toBeInTheDocument()
 
-    // Create a ticket via TicketsPanel
+    // Click citation to inspect full KB article
+    fireEvent.click(screen.getByRole('button', { name: /Scale Plan Rate Limits/i }))
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Edge rate limits propagate within 5 minutes of upgrading\./i)
+      ).toBeInTheDocument()
+    })
+
+    // Switch back to Tickets tab and create a ticket via TicketsPanel
+    fireEvent.click(screen.getByRole('button', { name: /^Tickets$/i }))
     fireEvent.click(screen.getByRole('button', { name: /New Ticket/i }))
     fireEvent.change(screen.getByLabelText(/Ticket subject/i), {
       target: { value: 'New Ticket' },

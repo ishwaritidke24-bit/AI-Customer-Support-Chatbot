@@ -71,9 +71,12 @@ export async function listArticles(filters: {
   return KnowledgeArticle.find(query).sort({ updatedAt: -1 })
 }
 
-export async function getArticleById(articleId: string): Promise<IKnowledgeArticle> {
+export async function getArticleById(
+  articleId: string,
+  includeUnpublished = false
+): Promise<IKnowledgeArticle> {
   const article = await KnowledgeArticle.findById(articleId)
-  if (!article) {
+  if (!article || (!includeUnpublished && !article.isPublished)) {
     throw new ApiError(404, 'Knowledge article not found')
   }
   return article

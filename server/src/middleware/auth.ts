@@ -62,6 +62,40 @@ export async function authenticate(
   }
 }
 
+export async function optionalAuthenticate(
+  req: Request,
+  _res: Response,
+  next: NextFunction
+): Promise<void> {
+  const header = req.headers.authorization
+  if (!header || !header.startsWith('Bearer ')) {
+    next()
+    return
+  }
+
+  const token = header.slice(7).trim()
+  if (!token) {
+    next()
+    return
+  }
+
+  try {
+    const decoded = jwt.verify(token, env.JWT_SECRET) as JwtPayload
+    const user = await User.findById(decoded.sub).select('name email role')
+    if (user) {
+      req.user = {
+        id: user._id.toString(),
+        name: user.name,
+        email: user.email,
+        role: user.role,
+      }
+    }
+  } catch {
+    // Ignore invalid optional token and proceed as unauthenticated
+  }
+  next()
+}
+
 export function authorize(...allowedRoles: UserRole[]) {
   return (req: Request, _res: Response, next: NextFunction): void => {
     if (!req.user) {

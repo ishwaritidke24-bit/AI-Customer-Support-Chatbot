@@ -14,10 +14,12 @@ import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion'
 import {
   ApiClientError,
   conversationsApi,
+  knowledgeApi,
   ticketsApi,
   type CitationItem,
   type ConversationRecord,
   type EvidenceStatus,
+  type KnowledgeArticleRecord,
   type MessageRecord,
   type TicketRecord,
 } from '../../lib/api'
@@ -61,6 +63,7 @@ export function InteractiveDemoSection() {
   const [newConvTitle, setNewConvTitle] = useState('')
   const [showNewConvForm, setShowNewConvForm] = useState(false)
   const [errorBanner, setErrorBanner] = useState<string | null>(null)
+  const [inspectedArticle, setInspectedArticle] = useState<KnowledgeArticleRecord | null>(null)
 
   const isSendingRef = useRef(false)
 
@@ -219,6 +222,19 @@ export function InteractiveDemoSection() {
       )
     } finally {
       setEscalating(false)
+    }
+  }
+
+  const handleSelectCitation = async (articleId: string) => {
+    setErrorBanner(null)
+    try {
+      const res = await knowledgeApi.getById(articleId)
+      setInspectedArticle(res.article)
+      setInspectorTab('knowledge')
+    } catch (err) {
+      setErrorBanner(
+        err instanceof ApiClientError ? err.message : 'Failed to load cited article'
+      )
     }
   }
 
@@ -423,17 +439,19 @@ export function InteractiveDemoSection() {
                             )}
 
                             {!isUser && citations.length > 0 && (
-                              <div className="mt-2.5 space-y-1">
+                              <div className="mt-2.5 flex flex-wrap gap-2">
                                 {citations.map((c) => (
-                                  <div
+                                  <button
                                     key={c.articleId}
-                                    className="flex items-center gap-1.5 font-mono text-[11px] text-[#00E5FF]"
+                                    type="button"
+                                    onClick={() => void handleSelectCitation(c.articleId)}
+                                    className="inline-flex items-center gap-1.5 border border-[#00E5FF]/30 bg-[#00E5FF]/10 px-2.5 py-1 font-mono text-[11px] text-[#00E5FF] hover:bg-[#00E5FF]/20 transition-colors cursor-pointer"
                                   >
                                     <FileCode2 className="h-3 w-3 shrink-0" aria-hidden="true" />
                                     <span>
                                       {c.title} ({c.articleId.slice(-6)})
                                     </span>
-                                  </div>
+                                  </button>
                                 ))}
                               </div>
                             )}
@@ -547,7 +565,29 @@ export function InteractiveDemoSection() {
                     }
                   />
                 ) : (
-                  <KnowledgePanel userRole={user?.role ?? 'customer'} />
+                  <div className="flex flex-col flex-1 gap-3">
+                    {inspectedArticle && (
+                      <div className="border border-[#00E5FF]/50 bg-[#09090B] p-3.5 space-y-1.5">
+                        <div className="flex items-center justify-between font-mono text-[10px] text-[#00E5FF] uppercase">
+                          <span>Cited Article • {inspectedArticle.category}</span>
+                          <button
+                            type="button"
+                            onClick={() => setInspectedArticle(null)}
+                            className="underline text-[#A1A1AA] cursor-pointer"
+                          >
+                            Close
+                          </button>
+                        </div>
+                        <div className="text-xs font-semibold text-[#F4F3EF]">
+                          {inspectedArticle.title}
+                        </div>
+                        <p className="text-xs text-[#D4D4D8] whitespace-pre-line">
+                          {inspectedArticle.content}
+                        </p>
+                      </div>
+                    )}
+                    <KnowledgePanel userRole={user?.role ?? 'customer'} />
+                  </div>
                 )}
               </div>
             </div>

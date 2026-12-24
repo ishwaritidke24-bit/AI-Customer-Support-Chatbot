@@ -11,7 +11,9 @@ export const create = asyncHandler(async (req: Request, res: Response) => {
 })
 
 export const list = asyncHandler(async (req: Request, res: Response) => {
-  const articles = await knowledgeService.listArticles(req.query)
+  const isStaff = req.user?.role === 'agent' || req.user?.role === 'admin'
+  const filters = isStaff ? req.query : { ...req.query, published: true }
+  const articles = await knowledgeService.listArticles(filters)
   res.status(200).json({
     success: true,
     data: { articles },
@@ -19,7 +21,8 @@ export const list = asyncHandler(async (req: Request, res: Response) => {
 })
 
 export const getById = asyncHandler(async (req: Request, res: Response) => {
-  const article = await knowledgeService.getArticleById(String(req.params.id))
+  const isStaff = req.user?.role === 'agent' || req.user?.role === 'admin'
+  const article = await knowledgeService.getArticleById(String(req.params.id), isStaff)
   res.status(200).json({
     success: true,
     data: { article },

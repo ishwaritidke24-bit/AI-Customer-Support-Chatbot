@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import * as knowledgeController from '../controllers/knowledge.controller.js'
-import { authenticate, authorize } from '../middleware/auth.js'
+import { authenticate, authorize, optionalAuthenticate } from '../middleware/auth.js'
 import { validate } from '../middleware/validate.js'
 import {
   articleIdParamSchema,
@@ -11,8 +11,8 @@ import {
 
 const router = Router()
 
-router.get('/', validate(articleQuerySchema, 'query'), knowledgeController.list)
-router.get('/:id', validate(articleIdParamSchema, 'params'), knowledgeController.getById)
+router.get('/', optionalAuthenticate, validate(articleQuerySchema, 'query'), knowledgeController.list)
+router.get('/:id', optionalAuthenticate, validate(articleIdParamSchema, 'params'), knowledgeController.getById)
 
 router.post(
   '/',

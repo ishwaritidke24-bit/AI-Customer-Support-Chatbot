@@ -242,6 +242,9 @@ export const knowledgeApi = {
       `/knowledge${query ? `?${query}` : ''}`
     )
   },
+  getById(id: string) {
+    return request<{ article: KnowledgeArticleRecord }>(`/knowledge/${id}`)
+  },
   create(payload: {
     title: string
     content: string
