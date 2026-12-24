@@ -34,6 +34,14 @@ if (!parsed.success) {
   process.exit(1)
 }
 
+if (
+  parsed.data.NODE_ENV === 'production' &&
+  parsed.data.JWT_SECRET === 'dev-only-jwt-secret-change-in-production'
+) {
+  console.error('Invalid environment configuration: JWT_SECRET must be set in production')
+  process.exit(1)
+}
+
 export const env = {
   ...parsed.data,
   corsOrigins: parsed.data.CORS_ORIGIN.split(',')
