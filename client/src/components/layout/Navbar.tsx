@@ -83,7 +83,7 @@ export function Navbar() {
           </span>
         </a>
 
-        <nav className="hidden md:flex items-center gap-8" aria-label="Primary navigation">
+        <nav className="hidden lg:flex items-center gap-8" aria-label="Primary navigation">
           {NAV_LINKS.map((link) => (
             <a
               key={link.href}
@@ -110,7 +110,7 @@ export function Navbar() {
             ref={menuButtonRef}
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="md:hidden inline-flex items-center justify-center border border-[#27272A] p-2 text-[#F4F3EF] hover:border-[#FF4D1C]"
+            className="lg:hidden inline-flex items-center justify-center border border-[#27272A] p-2 text-[#F4F3EF] hover:border-[#FF4D1C]"
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileOpen}
             aria-controls="mobile-nav"
@@ -128,7 +128,7 @@ export function Navbar() {
       {mobileOpen && (
         <div
           id="mobile-nav"
-          className="md:hidden border-b border-[#27272A] bg-[#09090B] px-6 py-6"
+          className="lg:hidden border-b border-[#27272A] bg-[#09090B] px-6 py-6"
         >
           <nav className="flex flex-col gap-4" aria-label="Mobile navigation">
             {NAV_LINKS.map((link, idx) => (

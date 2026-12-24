@@ -125,6 +125,8 @@ describe('InteractiveDemoSection (Live Backend Integration)', () => {
       },
       { timeout: 3000 }
     )
+    // Verify ticket in Support Requests tab
+    fireEvent.click(screen.getByRole('tab', { name: /Support Requests/i }))
     expect(screen.getByText('KAI-1001')).toBeInTheDocument()
   })
 
@@ -387,8 +389,8 @@ describe('InteractiveDemoSection (Live Backend Integration)', () => {
       ).toBeInTheDocument()
     })
 
-    // Switch back to Support Requests tab and create a ticket via TicketsPanel
-    fireEvent.click(screen.getByRole('button', { name: /^Support Requests$/i }))
+    // Switch to Support Requests tab and create a ticket via TicketsPanel
+    fireEvent.click(screen.getByRole('tab', { name: /Support Requests/i }))
     fireEvent.click(screen.getByRole('button', { name: /Raise Request/i }))
     fireEvent.change(screen.getByLabelText(/Ticket subject/i), {
       target: { value: 'New Ticket' },
@@ -402,7 +404,8 @@ describe('InteractiveDemoSection (Live Backend Integration)', () => {
       expect(screen.getByText('KAI-1002')).toBeInTheDocument()
     })
 
-    // Clicking New Chat immediately creates a fresh conversation while keeping history
+    // Return to Chat tab and click New Chat
+    fireEvent.click(screen.getByRole('tab', { name: /^Chat$/i }))
     fireEvent.click(screen.getAllByRole('button', { name: /New Chat/i })[0])
     await waitFor(() => {
       expect(
