@@ -13,8 +13,14 @@ export function App() {
   return (
     <SmoothScroll>
       <div className="min-h-screen bg-[#09090B] text-[#F4F3EF]">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:bg-[#FF4D1C] focus:text-[#09090B] focus:px-4 focus:py-2 focus:font-mono focus:text-xs focus:uppercase focus:tracking-[0.14em]"
+        >
+          Skip to main content
+        </a>
         <Navbar />
-        <main>
+        <main id="main-content" tabIndex={-1} className="focus:outline-none">
           <HeroSection />
           <ProblemSection />
           <SolutionSection />

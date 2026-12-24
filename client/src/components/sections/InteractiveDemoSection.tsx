@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   ArrowUpRight,
   Bot,
@@ -8,8 +8,14 @@ import {
   User,
   UserCheck,
 } from 'lucide-react'
-import { DEMO_SCENARIOS, matchPrototypeResponse, type DemoScenario } from '../../data/demoScenarios'
+import {
+  DEMO_SCENARIOS,
+  matchPrototypeResponse,
+  resolvePrototypeTurn,
+  type DemoScenario,
+} from '../../data/demoScenarios'
 import { SectionIndex } from '../ui/SectionIndex'
+import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion'
 
 interface ChatMessage {
   id: string
@@ -45,34 +51,60 @@ export function InteractiveDemoSection() {
     intent: 'idle',
   })
 
+  const timeoutRef = useRef<number | null>(null)
+  const nextTicketSeqRef = useRef(4092)
+  const messageSeqRef = useRef(1)
+  const reducedMotion = usePrefersReducedMotion()
+
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current !== null) {
+        window.clearTimeout(timeoutRef.current)
+      }
+    }
+  }, [])
+
   const runScenario = (scenario: DemoScenario) => {
     if (isProcessing) return
 
+    const userMsgId = `u-${++messageSeqRef.current}`
     const userMsg: ChatMessage = {
-      id: `u-${Date.now()}`,
+      id: userMsgId,
       role: 'user',
       text: scenario.prompt,
     }
     setMessages((prev) => [...prev, userMsg])
     setIsProcessing(true)
 
-    window.setTimeout(() => {
+    const currentTicketSeq = scenario.createsTicket
+      ? nextTicketSeqRef.current++
+      : nextTicketSeqRef.current
+
+    const resolved = resolvePrototypeTurn(scenario, currentTicketSeq)
+    const delay = reducedMotion ? 80 : 420
+
+    if (timeoutRef.current !== null) {
+      window.clearTimeout(timeoutRef.current)
+    }
+
+    timeoutRef.current = window.setTimeout(() => {
+      timeoutRef.current = null
       const assistantMsg: ChatMessage = {
-        id: `a-${Date.now()}`,
+        id: `a-${++messageSeqRef.current}`,
         role: 'assistant',
-        text: scenario.reply,
-        citation: scenario.citation,
+        text: resolved.reply,
+        citation: resolved.citation,
       }
       setMessages((prev) => [...prev, assistantMsg])
       setTicket({
-        id: scenario.createsTicket ? `#KAI-${Math.floor(4000 + Math.random() * 900)}` : 'Not required',
-        category: scenario.ticketCategory ?? 'General',
-        priority: scenario.ticketPriority ?? 'P3_LOW',
-        status: scenario.escalated ? 'ESCALATED' : scenario.createsTicket ? 'OPEN' : 'NONE',
-        intent: scenario.intent,
+        id: resolved.ticketId,
+        category: resolved.ticketCategory,
+        priority: resolved.ticketPriority,
+        status: resolved.ticketStatus,
+        intent: resolved.intent,
       })
       setIsProcessing(false)
-    }, 450)
+    }, delay)
   }
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -85,7 +117,9 @@ export function InteractiveDemoSection() {
 
   const handleManualEscalate = () => {
     if (isProcessing) return
-    runScenario(matchPrototypeResponse('Please escalate this conversation to a human specialist'))
+    runScenario(
+      matchPrototypeResponse('Please escalate this conversation to a human specialist')
+    )
   }
 
   return (
@@ -125,7 +159,7 @@ export function InteractiveDemoSection() {
               className="inline-flex items-center gap-2 border border-[#09090B] bg-white px-4 py-2 font-mono text-xs text-[#09090B] hover:bg-[#09090B] hover:text-[#F4F3EF] transition-colors cursor-pointer disabled:opacity-50"
             >
               <span>{sc.label}</span>
-              <ArrowUpRight className="h-3.5 w-3.5 text-[#FF4D1C]" />
+              <ArrowUpRight className="h-3.5 w-3.5 text-[#FF4D1C]" aria-hidden="true" />
             </button>
           ))}
         </div>
@@ -136,28 +170,39 @@ export function InteractiveDemoSection() {
           <div className="lg:col-span-7 flex flex-col border-b lg:border-b-0 lg:border-r border-[#27272A] min-h-[460px] max-h-[540px]">
             <div className="flex items-center justify-between border-b border-[#27272A] px-6 py-4 font-mono text-xs">
               <div className="flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-[#00E5FF]" />
+                <span className="h-2 w-2 rounded-full bg-[#00E5FF]" aria-hidden="true" />
                 <span className="uppercase tracking-[0.16em]">Live Session</span>
               </div>
               <button
                 type="button"
                 onClick={handleManualEscalate}
-                className="inline-flex items-center gap-1.5 border border-[#FF4D1C]/60 px-3 py-1 text-[11px] uppercase tracking-[0.12em] text-[#FF4D1C] hover:bg-[#FF4D1C] hover:text-[#09090B] transition-colors cursor-pointer"
+                disabled={isProcessing}
+                className="inline-flex items-center gap-1.5 border border-[#FF4D1C]/60 px-3 py-1 text-[11px] uppercase tracking-[0.12em] text-[#FF4D1C] hover:bg-[#FF4D1C] hover:text-[#09090B] transition-colors cursor-pointer disabled:opacity-50"
               >
-                <UserCheck className="h-3 w-3" />
+                <UserCheck className="h-3 w-3" aria-hidden="true" />
                 <span>Escalate to Human</span>
               </button>
             </div>
 
             {/* Messages */}
-            <div className="flex-1 overflow-y-auto p-6 space-y-5">
+            <div
+              role="log"
+              aria-live="polite"
+              aria-relevant="additions"
+              aria-busy={isProcessing}
+              aria-label="Prototype conversation transcript"
+              className="flex-1 overflow-y-auto p-6 space-y-5"
+            >
               {messages.map((msg) => (
                 <div
                   key={msg.id}
                   className={`flex gap-3.5 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
                 >
                   {msg.role !== 'user' && (
-                    <div className="h-8 w-8 shrink-0 border border-[#FF4D1C] bg-[#FF4D1C]/10 flex items-center justify-center text-[#FF4D1C]">
+                    <div
+                      className="h-8 w-8 shrink-0 border border-[#FF4D1C] bg-[#FF4D1C]/10 flex items-center justify-center text-[#FF4D1C]"
+                      aria-hidden="true"
+                    >
                       <Bot className="h-4 w-4" />
                     </div>
                   )}
@@ -172,14 +217,17 @@ export function InteractiveDemoSection() {
                     <p>{msg.text}</p>
                     {msg.citation && (
                       <div className="mt-3 flex items-center gap-1.5 font-mono text-[11px] text-[#00E5FF]">
-                        <FileCode2 className="h-3 w-3" />
+                        <FileCode2 className="h-3 w-3" aria-hidden="true" />
                         <span>SOURCE: {msg.citation}</span>
                       </div>
                     )}
                   </div>
 
                   {msg.role === 'user' && (
-                    <div className="h-8 w-8 shrink-0 border border-[#27272A] bg-[#141418] flex items-center justify-center text-[#F4F3EF]">
+                    <div
+                      className="h-8 w-8 shrink-0 border border-[#27272A] bg-[#141418] flex items-center justify-center text-[#F4F3EF]"
+                      aria-hidden="true"
+                    >
                       <User className="h-4 w-4" />
                     </div>
                   )}
@@ -188,7 +236,10 @@ export function InteractiveDemoSection() {
 
               {isProcessing && (
                 <div className="flex items-center gap-2 font-mono text-xs text-[#A1A1AA]">
-                  <span className="h-2 w-2 bg-[#FF4D1C] animate-ping" />
+                  <span
+                    className={`h-2 w-2 bg-[#FF4D1C] ${reducedMotion ? '' : 'animate-ping'}`}
+                    aria-hidden="true"
+                  />
                   <span>Grounding against knowledge index...</span>
                 </div>
               )}
@@ -213,19 +264,23 @@ export function InteractiveDemoSection() {
                 className="inline-flex items-center gap-2 bg-[#FF4D1C] px-5 py-3 font-mono text-xs uppercase tracking-[0.14em] text-[#09090B] font-semibold hover:bg-[#F4F3EF] transition-colors disabled:opacity-40 cursor-pointer"
               >
                 <span>Send</span>
-                <Send className="h-3.5 w-3.5" />
+                <Send className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </form>
           </div>
 
           {/* Right: Live Triage & Ticket Inspector */}
-          <div className="lg:col-span-5 p-6 sm:p-8 flex flex-col justify-between bg-[#141418]">
+          <div
+            className="lg:col-span-5 p-6 sm:p-8 flex flex-col justify-between bg-[#141418]"
+            aria-live="polite"
+            aria-label="Triage and Ticket Inspector"
+          >
             <div>
               <div className="flex items-center justify-between border-b border-[#27272A] pb-4 font-mono text-xs">
                 <span className="uppercase tracking-[0.16em] text-[#FF4D1C]">
-                  Triage & Ticket Inspector
+                  Triage &amp; Ticket Inspector
                 </span>
-                <Ticket className="h-4 w-4 text-[#A1A1AA]" />
+                <Ticket className="h-4 w-4 text-[#A1A1AA]" aria-hidden="true" />
               </div>
 
               <dl className="mt-6 space-y-5 font-mono text-xs">

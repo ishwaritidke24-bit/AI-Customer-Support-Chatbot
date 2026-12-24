@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, Menu, X } from 'lucide-react'
 import { useSmoothScroll } from './SmoothScroll'
 
@@ -16,6 +16,9 @@ export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
 
+  const menuButtonRef = useRef<HTMLButtonElement>(null)
+  const firstMobileLinkRef = useRef<HTMLAnchorElement>(null)
+
   useEffect(() => {
     const handleScroll = () => {
       const scrollTop = window.scrollY
@@ -29,6 +32,22 @@ export function Navbar() {
     handleScroll()
     return () => window.removeEventListener('scroll', handleScroll)
   }, [])
+
+  useEffect(() => {
+    if (!mobileOpen) return
+
+    firstMobileLinkRef.current?.focus()
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMobileOpen(false)
+        menuButtonRef.current?.focus()
+      }
+    }
+
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
+  }, [mobileOpen])
 
   const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
     e.preventDefault()
@@ -82,28 +101,38 @@ export function Navbar() {
             className="hidden sm:inline-flex items-center gap-2 border border-[#FF4D1C] bg-[#FF4D1C]/10 px-4 py-2 font-mono text-xs uppercase tracking-[0.14em] text-[#F4F3EF] hover:bg-[#FF4D1C] hover:text-[#09090B] transition-colors"
           >
             <span>Try Demo</span>
-            <ArrowUpRight className="h-3.5 w-3.5" />
+            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
           </a>
 
           <button
+            ref={menuButtonRef}
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
             className="md:hidden inline-flex items-center justify-center border border-[#27272A] p-2 text-[#F4F3EF] hover:border-[#FF4D1C]"
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileOpen}
+            aria-controls="mobile-nav"
           >
-            {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            {mobileOpen ? (
+              <X className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Menu className="h-4 w-4" aria-hidden="true" />
+            )}
           </button>
         </div>
       </div>
 
       {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="md:hidden border-b border-[#27272A] bg-[#09090B] px-6 py-6">
+        <div
+          id="mobile-nav"
+          className="md:hidden border-b border-[#27272A] bg-[#09090B] px-6 py-6"
+        >
           <nav className="flex flex-col gap-4" aria-label="Mobile navigation">
-            {NAV_LINKS.map((link) => (
+            {NAV_LINKS.map((link, idx) => (
               <a
                 key={link.href}
+                ref={idx === 0 ? firstMobileLinkRef : undefined}
                 href={link.href}
                 onClick={(e) => handleNavClick(e, link.href)}
                 className="font-mono text-sm uppercase tracking-[0.16em] text-[#A1A1AA] hover:text-[#FF4D1C] py-1"

@@ -1,20 +1,48 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { ArrowDown, ArrowUpRight } from 'lucide-react'
 import { gsap, ScrollTrigger } from '../../lib/gsap'
 import { useSmoothScroll } from '../layout/SmoothScroll'
-import { HeroCore } from '../canvas/HeroCore'
 import { SectionIndex } from '../ui/SectionIndex'
+import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion'
+
+const HeroCore = lazy(() => import('../canvas/HeroCore'))
 
 export function HeroSection() {
   const sectionRef = useRef<HTMLElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
   const canvasWrapRef = useRef<HTMLDivElement>(null)
-  const [scrollProgress, setScrollProgress] = useState(0)
+  const scrollProgressRef = useRef(0)
+  const [isVisible, setIsVisible] = useState(true)
+  const reducedMotion = usePrefersReducedMotion()
   const { scrollTo } = useSmoothScroll()
 
   useEffect(() => {
+    const el = sectionRef.current
+    if (!el || typeof IntersectionObserver === 'undefined') return
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setIsVisible(entry.isIntersecting && !document.hidden)
+      },
+      { threshold: 0.05 }
+    )
+    observer.observe(el)
+
+    const onVisibilityChange = () => {
+      setIsVisible(!document.hidden)
+    }
+    document.addEventListener('visibilitychange', onVisibilityChange)
+
+    return () => {
+      observer.disconnect()
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (reducedMotion) return
+
     const ctx = gsap.context(() => {
-      // Staggered entrance animation
       gsap.from('.hero-reveal', {
         y: 36,
         opacity: 0,
@@ -24,14 +52,13 @@ export function HeroSection() {
         clearProps: 'transform',
       })
 
-      // Scroll-linked parallax & scale transition into Problem section
       ScrollTrigger.create({
         trigger: sectionRef.current,
         start: 'top top',
         end: 'bottom top',
         scrub: true,
         onUpdate: (self) => {
-          setScrollProgress(self.progress)
+          scrollProgressRef.current = self.progress
         },
       })
 
@@ -61,7 +88,7 @@ export function HeroSection() {
     }, sectionRef)
 
     return () => ctx.revert()
-  }, [])
+  }, [reducedMotion])
 
   return (
     <section
@@ -69,12 +96,18 @@ export function HeroSection() {
       ref={sectionRef}
       className="relative min-h-screen w-full overflow-hidden bg-[#09090B] bg-grid-dark pt-24 pb-16 flex flex-col justify-between"
     >
-      {/* 3D Kinetic Core */}
+      {/* Lazy-loaded 3D Kinetic Core */}
       <div
         ref={canvasWrapRef}
         className="absolute inset-0 md:left-[32%] opacity-85 pointer-events-none md:pointer-events-auto"
       >
-        <HeroCore scrollProgress={scrollProgress} />
+        <Suspense fallback={null}>
+          <HeroCore
+            scrollProgressRef={scrollProgressRef}
+            isVisible={isVisible}
+            reducedMotion={reducedMotion}
+          />
+        </Suspense>
       </div>
 
       {/* Subtle radial vignette so typography stays razor-sharp */}
@@ -111,7 +144,7 @@ export function HeroSection() {
             className="inline-flex items-center gap-3 bg-[#FF4D1C] px-7 py-4 font-mono text-xs uppercase tracking-[0.16em] text-[#09090B] font-semibold hover:bg-[#F4F3EF] transition-colors cursor-pointer"
           >
             <span>Launch Interactive Demo</span>
-            <ArrowUpRight className="h-4 w-4" />
+            <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
           </button>
 
           <button
@@ -120,7 +153,7 @@ export function HeroSection() {
             className="inline-flex items-center gap-3 border border-[#27272A] bg-[#141418]/80 px-7 py-4 font-mono text-xs uppercase tracking-[0.16em] text-[#F4F3EF] hover:border-[#F4F3EF] transition-colors cursor-pointer"
           >
             <span>Inspect the System</span>
-            <ArrowDown className="h-4 w-4 text-[#FF4D1C]" />
+            <ArrowDown className="h-4 w-4 text-[#FF4D1C]" aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -142,7 +175,12 @@ export function HeroSection() {
           </div>
           <div className="flex items-end justify-start md:justify-end text-[#A1A1AA]">
             <span className="inline-flex items-center gap-2">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#FF4D1C] animate-pulse" />
+              <span
+                className={`h-1.5 w-1.5 rounded-full bg-[#FF4D1C] ${
+                  reducedMotion ? '' : 'animate-pulse'
+                }`}
+                aria-hidden="true"
+              />
               SCROLL TO STORYBOARD
             </span>
           </div>

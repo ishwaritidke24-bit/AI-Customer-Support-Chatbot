@@ -1,12 +1,13 @@
-import { useMemo, useRef } from 'react'
+import { useMemo, useRef, type MutableRefObject } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 
 interface CoreMeshProps {
-  scrollProgress: number
+  scrollProgressRef: MutableRefObject<number>
+  reducedMotion: boolean
 }
 
-function SignalPolyhedron({ scrollProgress }: CoreMeshProps) {
+function SignalPolyhedron({ scrollProgressRef, reducedMotion }: CoreMeshProps) {
   const groupRef = useRef<THREE.Group>(null)
   const innerRef = useRef<THREE.Mesh>(null)
   const ringRef = useRef<THREE.Mesh>(null)
@@ -27,9 +28,12 @@ function SignalPolyhedron({ scrollProgress }: CoreMeshProps) {
   }, [])
 
   useFrame((state, delta) => {
+    if (reducedMotion) return
+
     const t = state.clock.getElapsedTime()
     const pointerX = state.pointer.x * 0.35
     const pointerY = state.pointer.y * 0.35
+    const scrollProgress = scrollProgressRef.current
 
     if (groupRef.current) {
       groupRef.current.rotation.y += delta * 0.18
@@ -44,7 +48,9 @@ function SignalPolyhedron({ scrollProgress }: CoreMeshProps) {
         0.05
       )
       const targetScale = 1 + scrollProgress * 0.25
-      groupRef.current.scale.setScalar(THREE.MathUtils.lerp(groupRef.current.scale.x, targetScale, 0.08))
+      groupRef.current.scale.setScalar(
+        THREE.MathUtils.lerp(groupRef.current.scale.x, targetScale, 0.08)
+      )
     }
 
     if (innerRef.current) {
@@ -83,7 +89,7 @@ function SignalPolyhedron({ scrollProgress }: CoreMeshProps) {
       </mesh>
 
       {/* Orbital triage ring */}
-      <mesh ref={ringRef}>
+      <mesh ref={ringRef} rotation={[Math.PI / 2.6, 0, 0]}>
         <torusGeometry args={[2.1, 0.012, 8, 96]} />
         <meshBasicMaterial color="#FF4D1C" transparent opacity={0.55} />
       </mesh>
@@ -91,10 +97,7 @@ function SignalPolyhedron({ scrollProgress }: CoreMeshProps) {
       {/* Distributed knowledge nodes */}
       <points ref={pointsRef}>
         <bufferGeometry>
-          <bufferAttribute
-            attach="attributes-position"
-            args={[particlePositions, 3]}
-          />
+          <bufferAttribute attach="attributes-position" args={[particlePositions, 3]} />
         </bufferGeometry>
         <pointsMaterial color="#F4F3EF" size={0.032} transparent opacity={0.65} sizeAttenuation />
       </points>
@@ -102,16 +105,25 @@ function SignalPolyhedron({ scrollProgress }: CoreMeshProps) {
   )
 }
 
-export function HeroCore({ scrollProgress }: { scrollProgress: number }) {
+export interface HeroCoreProps {
+  scrollProgressRef: MutableRefObject<number>
+  isVisible: boolean
+  reducedMotion: boolean
+}
+
+export function HeroCore({ scrollProgressRef, isVisible, reducedMotion }: HeroCoreProps) {
   return (
     <div className="h-full w-full pointer-events-auto" aria-hidden="true">
       <Canvas
         dpr={[1, 1.5]}
+        frameloop={isVisible && !reducedMotion ? 'always' : 'demand'}
         camera={{ position: [0, 0, 5.4], fov: 42 }}
         gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
       >
-        <SignalPolyhedron scrollProgress={scrollProgress} />
+        <SignalPolyhedron scrollProgressRef={scrollProgressRef} reducedMotion={reducedMotion} />
       </Canvas>
     </div>
   )
 }
+
+export default HeroCore

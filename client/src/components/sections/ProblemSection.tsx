@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { AlertTriangle, Clock, Repeat, Terminal } from 'lucide-react'
 import { gsap, ScrollTrigger } from '../../lib/gsap'
 import { SectionIndex } from '../ui/SectionIndex'
+import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion'
 
 const FAILURE_MODES = [
   {
@@ -42,9 +43,13 @@ const FAILURE_MODES = [
 export function ProblemSection() {
   const sectionRef = useRef<HTMLElement>(null)
   const triggerRef = useRef<HTMLDivElement>(null)
+  const lastIndexRef = useRef(0)
   const [activeIndex, setActiveIndex] = useState(0)
+  const reducedMotion = usePrefersReducedMotion()
 
   useEffect(() => {
+    if (reducedMotion) return
+
     const mm = gsap.matchMedia()
 
     const ctx = gsap.context(() => {
@@ -60,7 +65,10 @@ export function ProblemSection() {
               FAILURE_MODES.length - 1,
               Math.floor(self.progress * FAILURE_MODES.length)
             )
-            setActiveIndex(idx)
+            if (lastIndexRef.current !== idx) {
+              lastIndexRef.current = idx
+              setActiveIndex(idx)
+            }
           },
         })
       })
@@ -82,7 +90,12 @@ export function ProblemSection() {
       mm.revert()
       ctx.revert()
     }
-  }, [])
+  }, [reducedMotion])
+
+  const selectIndex = (index: number) => {
+    lastIndexRef.current = index
+    setActiveIndex(index)
+  }
 
   return (
     <section
@@ -118,7 +131,8 @@ export function ProblemSection() {
                   <button
                     key={mode.id}
                     type="button"
-                    onClick={() => setActiveIndex(i)}
+                    aria-pressed={isActive}
+                    onClick={() => selectIndex(i)}
                     className={`text-left transition-all duration-300 cursor-pointer ${
                       isActive ? 'opacity-100 translate-x-1' : 'opacity-40 hover:opacity-75'
                     }`}
@@ -138,10 +152,12 @@ export function ProblemSection() {
               const Icon = mode.icon
               const isActive = i === activeIndex
               return (
-                <article
+                <button
                   key={mode.id}
-                  onClick={() => setActiveIndex(i)}
-                  className={`problem-card border transition-all duration-500 p-6 sm:p-8 cursor-pointer ${
+                  type="button"
+                  aria-pressed={isActive}
+                  onClick={() => selectIndex(i)}
+                  className={`problem-card w-full text-left border transition-all duration-500 p-6 sm:p-8 cursor-pointer ${
                     isActive
                       ? 'border-[#09090B] bg-[#09090B] text-[#F4F3EF] shadow-[8px_8px_0px_#FF4D1C]'
                       : 'border-[#D4D3CE] bg-[#E6E4DD]/50 text-[#09090B] lg:opacity-60 hover:opacity-100'
@@ -156,7 +172,7 @@ export function ProblemSection() {
                             : 'border-[#D4D3CE] text-[#52525B]'
                         }`}
                       >
-                        <Icon className="h-4 w-4" />
+                        <Icon className="h-4 w-4" aria-hidden="true" />
                       </span>
                       <div>
                         <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#FF4D1C]">
@@ -197,10 +213,10 @@ export function ProblemSection() {
                         : 'border-[#D4D3CE] text-[#52525B]'
                     }`}
                   >
-                    <Terminal className="h-3.5 w-3.5 shrink-0 text-[#FF4D1C]" />
+                    <Terminal className="h-3.5 w-3.5 shrink-0 text-[#FF4D1C]" aria-hidden="true" />
                     <span className="truncate">{mode.fragment}</span>
                   </div>
-                </article>
+                </button>
               )
             })}
           </div>

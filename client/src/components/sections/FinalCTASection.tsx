@@ -3,13 +3,17 @@ import { ArrowUp, ArrowUpRight } from 'lucide-react'
 import { gsap } from '../../lib/gsap'
 import { useSmoothScroll } from '../layout/SmoothScroll'
 import { SectionIndex } from '../ui/SectionIndex'
+import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion'
 
 export function FinalCTASection() {
   const sectionRef = useRef<HTMLElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
+  const reducedMotion = usePrefersReducedMotion()
   const { scrollTo } = useSmoothScroll()
 
   useEffect(() => {
+    if (reducedMotion) return
+
     const ctx = gsap.context(() => {
       gsap.from(headingRef.current, {
         y: 50,
@@ -24,7 +28,7 @@ export function FinalCTASection() {
     }, sectionRef)
 
     return () => ctx.revert()
-  }, [])
+  }, [reducedMotion])
 
   return (
     <section
@@ -58,7 +62,7 @@ export function FinalCTASection() {
             className="inline-flex items-center gap-3 bg-[#FF4D1C] px-8 py-4 font-mono text-xs uppercase tracking-[0.16em] text-[#09090B] font-semibold hover:bg-[#F4F3EF] transition-colors cursor-pointer"
           >
             <span>Open Prototype Workbench</span>
-            <ArrowUpRight className="h-4 w-4" />
+            <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
           </button>
 
           <button
@@ -67,7 +71,7 @@ export function FinalCTASection() {
             className="inline-flex items-center gap-3 border border-[#27272A] px-8 py-4 font-mono text-xs uppercase tracking-[0.16em] text-[#F4F3EF] hover:border-[#F4F3EF] transition-colors cursor-pointer"
           >
             <span>Back to Top</span>
-            <ArrowUp className="h-4 w-4 text-[#FF4D1C]" />
+            <ArrowUp className="h-4 w-4 text-[#FF4D1C]" aria-hidden="true" />
           </button>
         </div>
       </div>

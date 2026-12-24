@@ -1,6 +1,15 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  type ReactNode,
+} from 'react'
 import Lenis from 'lenis'
 import { gsap, ScrollTrigger } from '../../lib/gsap'
+import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion'
 
 interface SmoothScrollContextValue {
   scrollTo: (target: string | number | HTMLElement, offset?: number) => void
@@ -16,15 +25,18 @@ export function useSmoothScroll() {
 
 export function SmoothScroll({ children }: { children: ReactNode }) {
   const lenisRef = useRef<Lenis | null>(null)
-  const [ready, setReady] = useState(false)
+  const reducedMotion = usePrefersReducedMotion()
 
   useEffect(() => {
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reducedMotion) {
+      lenisRef.current = null
+      return
+    }
 
     const lenis = new Lenis({
-      duration: prefersReducedMotion ? 0 : 1.15,
+      duration: 1.15,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-      smoothWheel: !prefersReducedMotion,
+      smoothWheel: true,
       touchMultiplier: 1.5,
     })
 
@@ -41,7 +53,6 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
 
     gsap.ticker.add(update)
     gsap.ticker.lagSmoothing(0)
-    setReady(true)
 
     return () => {
       lenis.off('scroll', onScroll)
@@ -49,19 +60,35 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
       lenis.destroy()
       lenisRef.current = null
     }
-  }, [])
+  }, [reducedMotion])
 
-  const scrollTo = (target: string | number | HTMLElement, offset = 0) => {
-    if (lenisRef.current && ready) {
-      lenisRef.current.scrollTo(target, { offset })
-    } else if (typeof target === 'string') {
-      const el = document.querySelector(target)
-      el?.scrollIntoView({ behavior: 'smooth' })
-    }
-  }
+  const scrollTo = useCallback(
+    (target: string | number | HTMLElement, offset = 0) => {
+      if (lenisRef.current && !reducedMotion) {
+        lenisRef.current.scrollTo(target, { offset })
+        return
+      }
+
+      if (typeof target === 'string') {
+        const el = document.querySelector<HTMLElement>(target)
+        if (el) {
+          const top = el.getBoundingClientRect().top + window.scrollY + offset
+          window.scrollTo({ top, behavior: reducedMotion ? 'auto' : 'smooth' })
+        }
+      } else if (typeof target === 'number') {
+        window.scrollTo({ top: target + offset, behavior: reducedMotion ? 'auto' : 'smooth' })
+      } else {
+        const top = target.getBoundingClientRect().top + window.scrollY + offset
+        window.scrollTo({ top, behavior: reducedMotion ? 'auto' : 'smooth' })
+      }
+    },
+    [reducedMotion]
+  )
+
+  const value = useMemo(() => ({ scrollTo }), [scrollTo])
 
   return (
-    <SmoothScrollContext.Provider value={{ scrollTo }}>
+    <SmoothScrollContext.Provider value={value}>
       {children}
     </SmoothScrollContext.Provider>
   )

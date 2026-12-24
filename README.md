@@ -6,16 +6,20 @@ A production-quality MERN stack AI customer support platform featuring an immers
 
 ```
 AI-CustomerSupport/
-├── client/          # React + TypeScript + Vite + Tailwind CSS + GSAP + Lenis + R3F
+├── client/          # React 19 + TypeScript (strict) + Vite + Tailwind CSS v4 + GSAP + Lenis + R3F
 └── server/          # Node.js + Express + MongoDB + Mongoose + Gemini API (Milestone 2)
 ```
 
-## Milestone 1: Frontend Foundation & Scroll-Driven Experience
+## Milestone 1: Frontend Foundation, Performance & Accessibility
 
-- **Framework**: React 19, TypeScript, Vite
-- **Styling**: Tailwind CSS v4 with custom architectural tokens
-- **Motion & 3D**: GSAP + ScrollTrigger, Lenis smooth scrolling, Three.js / React Three Fiber
-- **Interactive Demo**: Frontend customer support workbench prototype with scenario presets, knowledge citations, ticket payload generation, and human escalation handoff.
+- **Framework**: React 19, TypeScript (`strict: true`), Vite 8
+- **Styling**: Tailwind CSS v4 with custom architectural tokens (`Space Grotesk`, `Instrument Serif`, `JetBrains Mono`)
+- **Motion & 3D**:
+  - Lenis smooth scrolling synced with GSAP `ScrollTrigger`
+  - Ref-driven scroll progress (`scrollProgressRef`) to avoid continuous React re-renders
+  - Lazy-loaded React Three Fiber `HeroCore` with `IntersectionObserver` + `visibilitychange` demand-based pausing
+  - Shared `usePrefersReducedMotion` hook respecting runtime OS motion preferences across GSAP, Lenis, CSS, and Three.js
+- **Interactive Demo**: Frontend customer support workbench prototype with deterministic ticket IDs, knowledge citations, and accessible `aria-live` announcements.
 
 ## Running Locally
 
@@ -23,4 +27,13 @@ AI-CustomerSupport/
 cd client
 npm install
 npm run dev
+```
+
+## Verification Scripts
+
+```bash
+cd client
+npm run lint     # ESLint + React Hooks rules
+npm run test     # Vitest + React Testing Library
+npm run build    # TypeScript strict check + Vite production bundle
 ```

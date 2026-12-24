@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { BookOpen, Layers, Ticket, UserCheck } from 'lucide-react'
 import { gsap } from '../../lib/gsap'
 import { SectionIndex } from '../ui/SectionIndex'
+import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion'
 
 const FEATURES = [
   {
@@ -77,10 +78,13 @@ const FEATURES = [
 export function FeaturesSection() {
   const sectionRef = useRef<HTMLElement>(null)
   const [selectedId, setSelectedId] = useState(FEATURES[0].id)
+  const reducedMotion = usePrefersReducedMotion()
 
   const selectedFeature = FEATURES.find((f) => f.id === selectedId) ?? FEATURES[0]
 
   useEffect(() => {
+    if (reducedMotion) return
+
     const ctx = gsap.context(() => {
       gsap.from('.feature-row', {
         y: 28,
@@ -96,7 +100,7 @@ export function FeaturesSection() {
     }, sectionRef)
 
     return () => ctx.revert()
-  }, [])
+  }, [reducedMotion])
 
   return (
     <section
@@ -126,6 +130,7 @@ export function FeaturesSection() {
                 <button
                   key={feature.id}
                   type="button"
+                  aria-pressed={isSelected}
                   onClick={() => setSelectedId(feature.id)}
                   className={`feature-row w-full text-left border-b border-[#27272A] py-7 px-4 sm:px-6 transition-colors flex items-start gap-5 cursor-pointer ${
                     isSelected ? 'bg-[#141418]' : 'hover:bg-[#141418]/50'
@@ -138,7 +143,7 @@ export function FeaturesSection() {
                         : 'border-[#27272A] text-[#A1A1AA]'
                     }`}
                   >
-                    <Icon className="h-4 w-4" />
+                    <Icon className="h-4 w-4" aria-hidden="true" />
                   </span>
 
                   <div className="flex-1">

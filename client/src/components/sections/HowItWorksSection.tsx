@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { gsap, ScrollTrigger } from '../../lib/gsap'
 import { SectionIndex } from '../ui/SectionIndex'
+import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion'
 
 const WORKFLOW_STAGES = [
   {
@@ -41,9 +42,13 @@ export function HowItWorksSection() {
   const sectionRef = useRef<HTMLElement>(null)
   const pinRef = useRef<HTMLDivElement>(null)
   const progressBarRef = useRef<HTMLDivElement>(null)
+  const lastStageRef = useRef(0)
   const [activeStage, setActiveStage] = useState(0)
+  const reducedMotion = usePrefersReducedMotion()
 
   useEffect(() => {
+    if (reducedMotion) return
+
     const mm = gsap.matchMedia()
 
     const ctx = gsap.context(() => {
@@ -59,7 +64,10 @@ export function HowItWorksSection() {
               WORKFLOW_STAGES.length - 1,
               Math.floor(self.progress * WORKFLOW_STAGES.length)
             )
-            setActiveStage(idx)
+            if (lastStageRef.current !== idx) {
+              lastStageRef.current = idx
+              setActiveStage(idx)
+            }
             if (progressBarRef.current) {
               progressBarRef.current.style.width = `${Math.max(8, self.progress * 100)}%`
             }
@@ -72,7 +80,12 @@ export function HowItWorksSection() {
       mm.revert()
       ctx.revert()
     }
-  }, [])
+  }, [reducedMotion])
+
+  const selectStage = (index: number) => {
+    lastStageRef.current = index
+    setActiveStage(index)
+  }
 
   return (
     <section
@@ -102,7 +115,7 @@ export function HowItWorksSection() {
         </div>
 
         {/* Animated Progress Rail */}
-        <div className="mt-12 h-[2px] w-full bg-[#D4D3CE] relative overflow-hidden">
+        <div className="mt-12 h-[2px] w-full bg-[#D4D3CE] relative overflow-hidden" aria-hidden="true">
           <div
             ref={progressBarRef}
             className="h-full bg-[#FF4D1C] transition-[width] duration-100"
@@ -117,10 +130,12 @@ export function HowItWorksSection() {
             const isPassed = i < activeStage
 
             return (
-              <div
+              <button
                 key={stage.step}
-                onClick={() => setActiveStage(i)}
-                className={`border p-6 transition-all duration-300 cursor-pointer flex flex-col justify-between min-h-[270px] ${
+                type="button"
+                aria-pressed={isActive}
+                onClick={() => selectStage(i)}
+                className={`border p-6 text-left transition-all duration-300 cursor-pointer flex flex-col justify-between min-h-[270px] ${
                   isActive
                     ? 'border-[#09090B] bg-[#09090B] text-[#F4F3EF] -translate-y-1 shadow-[6px_6px_0px_#FF4D1C]'
                     : isPassed
@@ -155,7 +170,7 @@ export function HowItWorksSection() {
                 >
                   {stage.payload}
                 </div>
-              </div>
+              </button>
             )
           })}
         </div>
