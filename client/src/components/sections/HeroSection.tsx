@@ -140,7 +140,7 @@ export function HeroSection() {
           <button
             type="button"
             onClick={() => scrollTo('#demo', -48)}
-            className="inline-flex items-center justify-center gap-3 bg-[#FF4D1C] px-7 py-4 font-mono text-xs uppercase tracking-[0.16em] text-[#09090B] font-semibold hover:bg-[#F4F3EF] transition-colors cursor-pointer"
+            className="inline-flex items-center justify-center gap-3 bg-[#FF4D1C] px-7 py-4 text-[15px] uppercase tracking-[0.12em] text-[#09090B] font-semibold hover:bg-[#F4F3EF] transition-colors cursor-pointer"
           >
             <span>Get Help Now</span>
             <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
@@ -149,7 +149,7 @@ export function HeroSection() {
           <button
             type="button"
             onClick={() => scrollTo('#workflow', -48)}
-            className="inline-flex items-center justify-center gap-3 border border-[#27272A] bg-[#141418]/80 px-7 py-4 font-mono text-xs uppercase tracking-[0.16em] text-[#F4F3EF] hover:border-[#F4F3EF] transition-colors cursor-pointer"
+            className="inline-flex items-center justify-center gap-3 border border-[#27272A] bg-[#141418]/80 px-7 py-4 text-[15px] uppercase tracking-[0.12em] text-[#F4F3EF] hover:border-[#F4F3EF] transition-colors cursor-pointer"
           >
             <span>See How It Works</span>
             <ArrowDown className="h-4 w-4 text-[#FF4D1C]" aria-hidden="true" />
@@ -159,17 +159,17 @@ export function HeroSection() {
 
       {/* Bottom summary bar */}
       <div className="relative z-10 mx-auto w-full max-w-[1440px] px-6 md:px-12 pt-12">
-        <div className="hero-reveal grid grid-cols-2 md:grid-cols-4 gap-6 border-t border-[#27272A] pt-6 font-mono text-xs">
+        <div className="hero-reveal grid grid-cols-2 md:grid-cols-4 gap-6 border-t border-[#27272A] pt-6 text-sm">
           <div>
-            <div className="text-[#71717A] uppercase tracking-[0.15em]">Quick Answers</div>
+            <div className="font-mono text-[13px] text-[#71717A] uppercase tracking-[0.12em]">Quick Answers</div>
             <div className="mt-1 text-[#F4F3EF]">Ask in plain English</div>
           </div>
           <div>
-            <div className="text-[#71717A] uppercase tracking-[0.15em]">Trusted Info</div>
+            <div className="font-mono text-[13px] text-[#71717A] uppercase tracking-[0.12em]">Trusted Info</div>
             <div className="mt-1 text-[#F4F3EF]">Backed by help articles</div>
           </div>
           <div>
-            <div className="text-[#71717A] uppercase tracking-[0.15em]">Extra Help</div>
+            <div className="font-mono text-[13px] text-[#71717A] uppercase tracking-[0.12em]">Extra Help</div>
             <div className="mt-1 text-[#F4F3EF]">Raise a support request</div>
           </div>
           <div className="flex items-end justify-start md:justify-end text-[#A1A1AA]">

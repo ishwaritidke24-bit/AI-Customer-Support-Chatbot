@@ -59,7 +59,7 @@ export function FinalCTASection() {
           <button
             type="button"
             onClick={() => scrollTo('#demo', -48)}
-            className="inline-flex items-center gap-3 bg-[#FF4D1C] px-8 py-4 font-mono text-xs uppercase tracking-[0.16em] text-[#09090B] font-semibold hover:bg-[#F4F3EF] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-3 bg-[#FF4D1C] px-8 py-4 text-[15px] uppercase tracking-[0.12em] text-[#09090B] font-semibold hover:bg-[#F4F3EF] transition-colors cursor-pointer"
           >
             <span>Ask a Question Now</span>
             <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
@@ -68,7 +68,7 @@ export function FinalCTASection() {
           <button
             type="button"
             onClick={() => scrollTo('#hero', 0)}
-            className="inline-flex items-center gap-3 border border-[#27272A] px-8 py-4 font-mono text-xs uppercase tracking-[0.16em] text-[#F4F3EF] hover:border-[#F4F3EF] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-3 border border-[#27272A] px-8 py-4 text-[15px] uppercase tracking-[0.12em] text-[#F4F3EF] hover:border-[#F4F3EF] transition-colors cursor-pointer"
           >
             <span>Back to Top</span>
             <ArrowUp className="h-4 w-4 text-[#FF4D1C]" aria-hidden="true" />

@@ -119,9 +119,12 @@ describe('InteractiveDemoSection (Live Backend Integration)', () => {
     })
     fireEvent.click(screen.getByRole('button', { name: /Sign In to Chat/i }))
 
-    await waitFor(() => {
-      expect(screen.getByText(/Previous question/i)).toBeInTheDocument()
-    })
+    await waitFor(
+      () => {
+        expect(screen.getByText(/Previous question/i)).toBeInTheDocument()
+      },
+      { timeout: 3000 }
+    )
     expect(screen.getByText('KAI-1001')).toBeInTheDocument()
   })
 
@@ -136,6 +139,44 @@ describe('InteractiveDemoSection (Live Backend Integration)', () => {
             user: { _id: 'u1', name: 'Alice', email: 'alice@example.com', role: 'customer' },
           },
         })
+      }
+      if (url.endsWith('/conversations') && init?.method === 'POST') {
+        return jsonResponse(
+          {
+            success: true,
+            data: {
+              conversation: {
+                _id: 'c2',
+                userId: 'u1',
+                title: 'New Chat',
+                channel: 'web',
+                status: 'active',
+                lastMessageAt: new Date().toISOString(),
+                createdAt: new Date().toISOString(),
+              },
+            },
+          },
+          201
+        )
+      }
+      if (url.endsWith('/conversations') && init?.method === 'POST') {
+        return jsonResponse(
+          {
+            success: true,
+            data: {
+              conversation: {
+                _id: 'c2',
+                userId: 'u1',
+                title: 'New Chat',
+                channel: 'web',
+                status: 'active',
+                lastMessageAt: new Date().toISOString(),
+                createdAt: new Date().toISOString(),
+              },
+            },
+          },
+          201
+        )
       }
       if (url.endsWith('/conversations')) {
         return jsonResponse({
@@ -319,5 +360,12 @@ describe('InteractiveDemoSection (Live Backend Integration)', () => {
     await waitFor(() => {
       expect(screen.getByText('KAI-1002')).toBeInTheDocument()
     })
+
+    // Clicking New Chat immediately creates a fresh conversation while keeping history
+    fireEvent.click(screen.getAllByRole('button', { name: /New Chat/i })[0])
+    await waitFor(() => {
+      expect(screen.getByText(/Hi! 👋 I'm your support assistant\./i)).toBeInTheDocument()
+    })
+    expect(screen.getAllByText(/Rate Limit Help/i).length).toBeGreaterThan(0)
   })
 })

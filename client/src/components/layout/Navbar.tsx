@@ -89,7 +89,7 @@ export function Navbar() {
               key={link.href}
               href={link.href}
               onClick={(e) => handleNavClick(e, link.href)}
-              className="font-mono text-xs uppercase tracking-[0.14em] text-[#A1A1AA] hover:text-[#F4F3EF] transition-colors"
+              className="text-sm uppercase tracking-[0.1em] text-[#A1A1AA] hover:text-[#F4F3EF] transition-colors"
             >
               {link.label}
             </a>
@@ -100,7 +100,7 @@ export function Navbar() {
           <a
             href="#demo"
             onClick={(e) => handleNavClick(e, '#demo')}
-            className="hidden sm:inline-flex items-center gap-2 border border-[#FF4D1C] bg-[#FF4D1C]/10 px-4 py-2 font-mono text-xs uppercase tracking-[0.14em] text-[#F4F3EF] hover:bg-[#FF4D1C] hover:text-[#09090B] transition-colors"
+            className="hidden sm:inline-flex items-center gap-2 border border-[#FF4D1C] bg-[#FF4D1C]/10 px-4 py-2 text-sm font-medium uppercase tracking-[0.1em] text-[#F4F3EF] hover:bg-[#FF4D1C] hover:text-[#09090B] transition-colors"
           >
             <span>{isAuthenticated && user ? user.name.split(' ')[0] : 'Get Help'}</span>
             <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />

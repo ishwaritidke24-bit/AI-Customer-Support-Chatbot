@@ -137,6 +137,7 @@ export async function sendMessageAndGenerateAIReply(
   messageContent: string,
   geminiClientOverride?: GeminiGenerator | null
 ): Promise<{
+  conversation: IConversation
   userMessage: IMessage
   assistantMessage: IMessage
   aiResponse: GroundedAIResponse
@@ -150,6 +151,13 @@ export async function sendMessageAndGenerateAIReply(
   const recentMessages = await Message.find({ conversationId: conversation._id })
     .sort({ createdAt: -1 })
     .limit(6)
+
+  if (recentMessages.length === 0 && conversation.title === 'New Chat') {
+    const cleanTitle = messageContent.trim().replace(/\s+/g, ' ').slice(0, 60)
+    if (cleanTitle) {
+      conversation.title = cleanTitle
+    }
+  }
 
   const userMessage = await Message.create({
     conversationId: conversation._id,
@@ -182,5 +190,5 @@ export async function sendMessageAndGenerateAIReply(
   conversation.lastMessageAt = assistantMessage.createdAt
   await conversation.save()
 
-  return { userMessage, assistantMessage, aiResponse }
+  return { conversation, userMessage, assistantMessage, aiResponse }
 }

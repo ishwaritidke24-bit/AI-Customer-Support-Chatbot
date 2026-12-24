@@ -3,10 +3,12 @@ import {
   AlertTriangle,
   Bot,
   FileCode2,
+  History,
   MessageSquarePlus,
   Send,
   User,
   UserCheck,
+  X,
 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion'
@@ -24,6 +26,7 @@ import {
 } from '../../lib/api'
 import { SectionIndex } from '../ui/SectionIndex'
 import { AuthPanel } from '../workbench/AuthPanel'
+import { ChatHistoryPanel } from '../workbench/ChatHistoryPanel'
 import { KnowledgePanel } from '../workbench/KnowledgePanel'
 import { TicketsPanel } from '../workbench/TicketsPanel'
 
@@ -71,6 +74,7 @@ export function InteractiveDemoSection() {
   const [messages, setMessages] = useState<MessageRecord[]>([])
   const [tickets, setTickets] = useState<TicketRecord[]>([])
   const [inspectorTab, setInspectorTab] = useState<'tickets' | 'knowledge'>('tickets')
+  const [mobileHistoryOpen, setMobileHistoryOpen] = useState(false)
 
   const [loadingConversations, setLoadingConversations] = useState(false)
   const [loadingMessages, setLoadingMessages] = useState(false)
@@ -80,12 +84,11 @@ export function InteractiveDemoSection() {
   const [escalating, setEscalating] = useState(false)
 
   const [inputValue, setInputValue] = useState('')
-  const [newConvTitle, setNewConvTitle] = useState('')
-  const [showNewConvForm, setShowNewConvForm] = useState(false)
   const [errorBanner, setErrorBanner] = useState<string | null>(null)
   const [inspectedArticle, setInspectedArticle] = useState<KnowledgeArticleRecord | null>(null)
 
   const isSendingRef = useRef(false)
+  const creatingConvRef = useRef(false)
   const messagesEndRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -97,6 +100,15 @@ export function InteractiveDemoSection() {
     }
   }, [messages.length, isSending, reducedMotion])
 
+  useEffect(() => {
+    if (!mobileHistoryOpen) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileHistoryOpen(false)
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [mobileHistoryOpen])
+
   const loadConversationMessages = useCallback(async (convId: string) => {
     setLoadingMessages(true)
     setErrorBanner(null)
@@ -105,7 +117,7 @@ export function InteractiveDemoSection() {
       setMessages(res.messages)
     } catch (err) {
       setErrorBanner(
-        err instanceof ApiClientError ? err.message : 'Failed to load conversation messages'
+        err instanceof ApiClientError ? err.message : 'Unable to load chat history.'
       )
     } finally {
       setLoadingMessages(false)
@@ -140,7 +152,7 @@ export function InteractiveDemoSection() {
       .catch((err) => {
         if (!cancelled) {
           setErrorBanner(
-            err instanceof ApiClientError ? err.message : 'Failed to load workspace data'
+            err instanceof ApiClientError ? err.message : 'Unable to load your support chats.'
           )
         }
       })
@@ -157,29 +169,30 @@ export function InteractiveDemoSection() {
   }, [isAuthenticated])
 
   const handleSelectConversation = async (convId: string) => {
+    setMobileHistoryOpen(false)
+    if (convId === activeConversationId) return
     setActiveConversationId(convId)
     await loadConversationMessages(convId)
   }
 
-  const handleCreateConversation = async (e: React.FormEvent) => {
-    e.preventDefault()
-    const title = newConvTitle.trim() || 'Support Request'
-    if (creatingConv) return
+  const handleNewChat = async () => {
+    if (creatingConvRef.current || isSendingRef.current) return
+    creatingConvRef.current = true
     setCreatingConv(true)
     setErrorBanner(null)
 
     try {
-      const res = await conversationsApi.create({ title, channel: 'web' })
+      const res = await conversationsApi.create({ title: 'New Chat', channel: 'web' })
       setConversations((prev) => [res.conversation, ...prev])
       setActiveConversationId(res.conversation._id)
       setMessages([])
-      setNewConvTitle('')
-      setShowNewConvForm(false)
+      setMobileHistoryOpen(false)
     } catch (err) {
       setErrorBanner(
-        err instanceof ApiClientError ? err.message : 'Failed to create conversation'
+        err instanceof ApiClientError ? err.message : 'Unable to start a new chat.'
       )
     } finally {
+      creatingConvRef.current = false
       setCreatingConv(false)
     }
   }
@@ -208,6 +221,27 @@ export function InteractiveDemoSection() {
       setInputValue('')
       const res = await conversationsApi.aiReply(targetConversationId, trimmed)
       setMessages((prev) => [...prev, res.userMessage, res.assistantMessage])
+
+      const updatedConv = res.conversation
+      setConversations((prev) => {
+        const existing = prev.find((c) => c._id === targetConversationId)
+        const merged = updatedConv ?? {
+          ...(existing ?? {
+            _id: targetConversationId,
+            userId: user?._id ?? '',
+            title: trimmed.slice(0, 60),
+            channel: 'web' as const,
+            status: 'active' as const,
+            createdAt: new Date().toISOString(),
+          }),
+          title:
+            existing?.title === 'New Chat'
+              ? trimmed.slice(0, 60)
+              : existing?.title ?? trimmed.slice(0, 60),
+          lastMessageAt: res.assistantMessage.createdAt,
+        }
+        return [merged, ...prev.filter((c) => c._id !== targetConversationId)]
+      })
     } catch (err) {
       setInputValue(trimmed)
       setErrorBanner(
@@ -233,12 +267,12 @@ export function InteractiveDemoSection() {
       const activeConv = conversations.find((c) => c._id === activeConversationId)
       const ticketRes = await ticketsApi.create({
         conversationId: activeConversationId,
-        subject: `Escalation: ${activeConv?.title ?? 'Customer Support Request'}`,
+        subject: `Support Request: ${activeConv?.title ?? 'Customer Question'}`,
         description:
           messages.length > 0
-            ? `Escalated from live conversation. Last message: "${messages[messages.length - 1].content.slice(0, 240)}"`
-            : 'Customer requested escalation to a human support specialist.',
-        category: 'escalation',
+            ? `Follow-up requested from chat. Last message: "${messages[messages.length - 1].content.slice(0, 240)}"`
+            : 'Customer requested additional help from support.',
+        category: 'general',
         priority: 'high',
       })
 
@@ -252,7 +286,7 @@ export function InteractiveDemoSection() {
       setInspectorTab('tickets')
     } catch (err) {
       setErrorBanner(
-        err instanceof ApiClientError ? err.message : 'Failed to escalate conversation'
+        err instanceof ApiClientError ? err.message : 'Unable to create support request.'
       )
     } finally {
       setEscalating(false)
@@ -267,11 +301,12 @@ export function InteractiveDemoSection() {
       setInspectorTab('knowledge')
     } catch (err) {
       setErrorBanner(
-        err instanceof ApiClientError ? err.message : 'Failed to load cited article'
+        err instanceof ApiClientError ? err.message : 'Unable to open help article.'
       )
     }
   }
 
+  const activeConversation = conversations.find((c) => c._id === activeConversationId)
   const lastAssistantMessage = [...messages]
     .reverse()
     .find((m) => m.senderType === 'assistant')
@@ -280,13 +315,13 @@ export function InteractiveDemoSection() {
   return (
     <section
       id="demo"
-      className="relative bg-[#F4F3EF] text-[#09090B] bg-grid-light border-t border-[#D4D3CE] py-28 sm:py-36"
+      className="relative bg-[#F4F3EF] text-[#09090B] bg-grid-light border-t border-[#D4D3CE] py-24 sm:py-32"
     >
-      <div className="mx-auto max-w-[1440px] px-6 md:px-12">
+      <div className="mx-auto max-w-[1440px] px-5 sm:px-8 md:px-12">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
           <div>
             <SectionIndex index="06" label="Ask for Help" theme="light" />
-            <h2 className="mt-8 text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-[-0.03em] leading-[1.02]">
+            <h2 className="mt-6 text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-[-0.03em] leading-[1.04]">
               Chat with our support{' '}
               <span className="font-serif italic font-normal text-[#FF4D1C]">
                 assistant.
@@ -295,7 +330,7 @@ export function InteractiveDemoSection() {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <div className="border border-[#09090B] bg-[#09090B] px-4 py-2 font-mono text-[11px] uppercase tracking-[0.16em] text-[#F4F3EF]">
+            <div className="border border-[#09090B] bg-[#09090B] px-4 py-2.5 font-mono text-sm uppercase tracking-[0.12em] text-[#F4F3EF]">
               {isAuthenticated && user
                 ? `Signed in as ${user.name}`
                 : 'Sign in below to start chatting'}
@@ -304,98 +339,115 @@ export function InteractiveDemoSection() {
         </div>
 
         {/* Workbench Container */}
-        <div className="mt-10 border border-[#09090B] bg-[#09090B] text-[#F4F3EF] shadow-[10px_10px_0px_#FF4D1C]">
+        <div className="mt-10 border border-[#09090B] bg-[#09090B] text-[#F4F3EF] shadow-[8px_8px_0px_#FF4D1C] sm:shadow-[10px_10px_0px_#FF4D1C] relative">
           {authLoading ? (
-            <div className="p-12 text-center font-mono text-xs text-[#A1A1AA]">
-              Verifying session...
+            <div className="p-12 text-center text-base text-[#A1A1AA]">
+              Loading your account...
             </div>
           ) : !isAuthenticated ? (
             <AuthPanel />
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-12">
-              {/* Left: Conversation Thread */}
-              <div className="lg:col-span-7 flex flex-col border-b lg:border-b-0 lg:border-r border-[#27272A] min-h-[420px] lg:min-h-[540px] max-h-[580px]">
-                {/* Conversation Controls Bar */}
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#27272A] px-4 sm:px-5 py-3.5 font-mono text-xs">
-                  <div className="flex items-center gap-2 min-w-0 flex-1">
-                    <span className="h-2 w-2 rounded-full bg-[#00E5FF] shrink-0" aria-hidden="true" />
-                    <label htmlFor="conversation-select" className="sr-only">
-                      Select conversation
-                    </label>
-                    <select
-                      id="conversation-select"
-                      value={activeConversationId ?? ''}
-                      disabled={loadingConversations || conversations.length === 0}
-                      onChange={(e) => void handleSelectConversation(e.target.value)}
-                      className="bg-[#141418] border border-[#27272A] px-3 py-1.5 text-xs text-[#F4F3EF] min-w-0 flex-1 sm:max-w-[240px] truncate focus:outline-none focus:border-[#FF4D1C]"
-                    >
-                      {conversations.length === 0 ? (
-                        <option value="">Start a new chat</option>
-                      ) : (
-                        conversations.map((conv) => (
-                          <option key={conv._id} value={conv._id}>
-                            {conv.title}
-                          </option>
-                        ))
-                      )}
-                    </select>
+            <div className="grid grid-cols-1 lg:grid-cols-12 relative">
+              {/* Desktop Recent Chats Sidebar */}
+              <aside className="hidden lg:flex lg:col-span-3 flex-col border-r border-[#27272A]">
+                <ChatHistoryPanel
+                  conversations={conversations}
+                  activeConversationId={activeConversationId}
+                  loading={loadingConversations}
+                  creating={creatingConv}
+                  onSelect={(id) => void handleSelectConversation(id)}
+                  onNewChat={() => void handleNewChat()}
+                />
+              </aside>
 
+              {/* Mobile / Tablet History Drawer */}
+              {mobileHistoryOpen && (
+                <div
+                  id="mobile-chat-history"
+                  className="lg:hidden absolute inset-0 z-30 bg-[#09090B]/95 flex flex-col"
+                >
+                  <div className="flex items-center justify-between border-b border-[#27272A] px-4 py-3">
+                    <span className="font-mono text-sm uppercase tracking-[0.12em] text-[#F4F3EF]">
+                      Chat History
+                    </span>
                     <button
                       type="button"
-                      onClick={() => setShowNewConvForm((prev) => !prev)}
-                      className="inline-flex items-center gap-1 border border-[#27272A] px-2.5 py-1.5 text-[11px] uppercase text-[#F4F3EF] hover:border-[#FF4D1C] cursor-pointer"
+                      onClick={() => setMobileHistoryOpen(false)}
+                      aria-label="Close recent chats"
+                      className="border border-[#27272A] p-2 text-[#F4F3EF] hover:border-[#FF4D1C] cursor-pointer"
                     >
-                      <MessageSquarePlus className="h-3.5 w-3.5 text-[#FF4D1C]" aria-hidden="true" />
-                      <span>New Chat</span>
+                      <X className="h-4 w-4" aria-hidden="true" />
                     </button>
                   </div>
+                  <div className="flex-1 overflow-y-auto">
+                    <ChatHistoryPanel
+                      conversations={conversations}
+                      activeConversationId={activeConversationId}
+                      loading={loadingConversations}
+                      creating={creatingConv}
+                      onSelect={(id) => void handleSelectConversation(id)}
+                      onNewChat={() => void handleNewChat()}
+                    />
+                  </div>
+                </div>
+              )}
 
-                  {activeConversationId && (
+              {/* Center: Active Chat Area */}
+              <div className="lg:col-span-5 flex flex-col border-b lg:border-b-0 lg:border-r border-[#27272A] min-h-[480px] lg:min-h-[580px] max-h-[640px]">
+                {/* Chat Header */}
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#27272A] px-4 sm:px-5 py-3.5">
+                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
                     <button
                       type="button"
-                      onClick={() => void handleEscalateConversation()}
-                      disabled={escalating || isSending}
-                      className="inline-flex items-center gap-1.5 border border-[#FF4D1C]/60 px-3 py-1.5 text-[11px] uppercase tracking-[0.12em] text-[#FF4D1C] hover:bg-[#FF4D1C] hover:text-[#09090B] transition-colors cursor-pointer disabled:opacity-50"
+                      onClick={() => setMobileHistoryOpen(true)}
+                      aria-controls="mobile-chat-history"
+                      aria-expanded={mobileHistoryOpen}
+                      className="lg:hidden inline-flex items-center gap-1.5 border border-[#27272A] px-3 py-2 text-[14px] text-[#F4F3EF] hover:border-[#FF4D1C] cursor-pointer shrink-0"
                     >
-                      <UserCheck className="h-3 w-3" aria-hidden="true" />
-                      <span>{escalating ? 'Creating Request...' : 'Get More Help'}</span>
+                      <History className="h-4 w-4 text-[#FF4D1C]" aria-hidden="true" />
+                      <span>Recent Chats</span>
                     </button>
-                  )}
-                </div>
 
-                {showNewConvForm && (
-                  <form
-                    onSubmit={handleCreateConversation}
-                    className="border-b border-[#27272A] bg-[#141418] px-5 py-3 flex items-center gap-2"
-                  >
-                    <input
-                      type="text"
-                      value={newConvTitle}
-                      onChange={(e) => setNewConvTitle(e.target.value)}
-                      placeholder="Conversation title (e.g. Webhook 429 errors)"
-                      aria-label="New conversation title"
-                      className="flex-1 bg-[#09090B] border border-[#27272A] px-3 py-1.5 text-xs text-[#F4F3EF] focus:outline-none focus:border-[#FF4D1C]"
-                    />
+                    <span className="text-[15px] font-medium text-[#F4F3EF] truncate">
+                      {activeConversation?.title ?? 'New Chat'}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
                     <button
-                      type="submit"
-                      disabled={creatingConv}
-                      className="bg-[#FF4D1C] px-3.5 py-1.5 font-mono text-[11px] uppercase text-[#09090B] font-semibold cursor-pointer"
+                      type="button"
+                      onClick={() => void handleNewChat()}
+                      disabled={creatingConv || isSending}
+                      className="lg:hidden inline-flex items-center gap-1.5 bg-[#FF4D1C] px-3 py-2 text-[14px] font-semibold text-[#09090B] cursor-pointer disabled:opacity-50"
                     >
-                      {creatingConv ? 'Creating...' : 'Create'}
+                      <MessageSquarePlus className="h-4 w-4" aria-hidden="true" />
+                      <span>New Chat</span>
                     </button>
-                  </form>
-                )}
+
+                    {activeConversationId && (
+                      <button
+                        type="button"
+                        onClick={() => void handleEscalateConversation()}
+                        disabled={escalating || isSending}
+                        className="inline-flex items-center gap-1.5 border border-[#FF4D1C]/70 px-3 py-2 text-[14px] text-[#FF4D1C] hover:bg-[#FF4D1C] hover:text-[#09090B] transition-colors cursor-pointer disabled:opacity-50"
+                      >
+                        <UserCheck className="h-4 w-4" aria-hidden="true" />
+                        <span>{escalating ? 'Creating...' : 'Get More Help'}</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
 
                 {errorBanner && (
                   <div
                     role="alert"
-                    className="border-b border-[#FF4D1C] bg-[#FF4D1C]/10 px-5 py-2.5 font-mono text-xs text-[#FF4D1C] flex items-center justify-between gap-3"
+                    className="border-b border-[#FF4D1C] bg-[#FF4D1C]/10 px-5 py-3 text-sm text-[#FF4D1C] flex items-center justify-between gap-3"
                   >
                     <span>{errorBanner}</span>
                     <button
                       type="button"
                       onClick={() => setErrorBanner(null)}
-                      className="underline text-[11px] cursor-pointer"
+                      className="underline text-sm cursor-pointer shrink-0"
                     >
                       Dismiss
                     </button>
@@ -408,24 +460,24 @@ export function InteractiveDemoSection() {
                   aria-live="polite"
                   aria-relevant="additions"
                   aria-busy={isSending || loadingMessages}
-                  aria-label="Conversation transcript"
-                  className="flex-1 overflow-y-auto p-6 space-y-5"
+                  aria-label="Chat messages"
+                  className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5"
                 >
                   {loadingMessages ? (
-                    <div className="font-mono text-xs text-[#A1A1AA]">
+                    <div className="text-base text-[#A1A1AA]">
                       Loading chat history...
                     </div>
                   ) : messages.length === 0 ? (
                     <div className="space-y-4">
                       <div className="flex gap-3.5 justify-start">
                         <div
-                          className="h-8 w-8 shrink-0 border border-[#FF4D1C] bg-[#FF4D1C]/10 flex items-center justify-center text-[#FF4D1C]"
+                          className="h-9 w-9 shrink-0 border border-[#FF4D1C] bg-[#FF4D1C]/10 flex items-center justify-center text-[#FF4D1C]"
                           aria-hidden="true"
                         >
-                          <Bot className="h-4 w-4" />
+                          <Bot className="h-5 w-5" />
                         </div>
-                        <div className="max-w-[88%] sm:max-w-[82%] border border-[#27272A] bg-[#141418] p-4 text-sm text-[#F4F3EF] leading-relaxed">
-                          <div className="mb-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[#71717A]">
+                        <div className="max-w-[88%] sm:max-w-[85%] border border-[#27272A] bg-[#141418] p-4 text-base text-[#F4F3EF] leading-relaxed">
+                          <div className="mb-1.5 text-[13px] font-medium text-[#A1A1AA]">
                             Kairo Assistant
                           </div>
                           <p>
@@ -435,14 +487,14 @@ export function InteractiveDemoSection() {
                         </div>
                       </div>
 
-                      <div className="pl-11 flex flex-wrap gap-2">
+                      <div className="pl-12 flex flex-wrap gap-2.5">
                         {SUGGESTED_PROMPTS.map((prompt) => (
                           <button
                             key={prompt}
                             type="button"
                             disabled={isSending}
                             onClick={() => void sendTextMessage(prompt)}
-                            className="border border-[#27272A] bg-[#141418] px-3 py-1.5 text-xs text-[#D4D4D8] hover:border-[#FF4D1C] hover:text-[#F4F3EF] transition-colors cursor-pointer disabled:opacity-50"
+                            className="border border-[#27272A] bg-[#141418] px-3.5 py-2 text-[15px] text-[#E4E4E7] hover:border-[#FF4D1C] hover:text-[#F4F3EF] transition-colors cursor-pointer disabled:opacity-50"
                           >
                             {prompt}
                           </button>
@@ -455,7 +507,8 @@ export function InteractiveDemoSection() {
                       const citations: CitationItem[] = msg.metadata?.citations ?? []
                       const evidenceStatus = msg.metadata?.evidenceStatus
                       const sourceLabel = getAnswerSourceLabel(evidenceStatus)
-                      const isGreetingOnly = msg.metadata?.retrievalMethod === 'conversational-intent'
+                      const isGreetingOnly =
+                        msg.metadata?.retrievalMethod === 'conversational-intent'
 
                       return (
                         <div
@@ -464,26 +517,28 @@ export function InteractiveDemoSection() {
                         >
                           {!isUser && (
                             <div
-                              className="h-8 w-8 shrink-0 border border-[#FF4D1C] bg-[#FF4D1C]/10 flex items-center justify-center text-[#FF4D1C]"
+                              className="h-9 w-9 shrink-0 border border-[#FF4D1C] bg-[#FF4D1C]/10 flex items-center justify-center text-[#FF4D1C]"
                               aria-hidden="true"
                             >
-                              <Bot className="h-4 w-4" />
+                              <Bot className="h-5 w-5" />
                             </div>
                           )}
 
                           <div
-                            className={`max-w-[88%] sm:max-w-[82%] border p-4 text-sm leading-relaxed ${
+                            className={`max-w-[88%] sm:max-w-[84%] border p-4 text-base leading-relaxed ${
                               isUser
                                 ? 'border-[#F4F3EF] bg-[#F4F3EF] text-[#09090B]'
                                 : 'border-[#27272A] bg-[#141418] text-[#F4F3EF]'
                             }`}
                           >
                             <div
-                              className={`mb-1.5 flex items-center justify-between gap-4 font-mono text-[10px] uppercase tracking-[0.12em] ${
-                                isUser ? 'text-[#52525B]' : 'text-[#71717A]'
+                              className={`mb-1.5 flex items-center justify-between gap-4 text-[13px] ${
+                                isUser ? 'text-[#52525B]' : 'text-[#A1A1AA]'
                               }`}
                             >
-                              <span>{isUser ? 'You' : 'Kairo AI'}</span>
+                              <span className="font-medium">
+                                {isUser ? 'You' : 'Kairo AI'}
+                              </span>
                               <span>
                                 {new Date(msg.createdAt).toLocaleTimeString([], {
                                   hour: '2-digit',
@@ -496,7 +551,7 @@ export function InteractiveDemoSection() {
                             {!isUser && !isGreetingOnly && sourceLabel && (
                               <div className="mt-3 flex flex-wrap items-center gap-2">
                                 <span
-                                  className={`px-2 py-0.5 font-mono text-[10px] uppercase ${getEvidenceBadgeClass(
+                                  className={`px-2.5 py-1 text-[13px] ${getEvidenceBadgeClass(
                                     evidenceStatus
                                   )}`}
                                 >
@@ -506,15 +561,15 @@ export function InteractiveDemoSection() {
                             )}
 
                             {!isUser && citations.length > 0 && (
-                              <div className="mt-2.5 flex flex-wrap gap-2">
+                              <div className="mt-3 flex flex-wrap gap-2">
                                 {citations.map((c) => (
                                   <button
                                     key={c.articleId}
                                     type="button"
                                     onClick={() => void handleSelectCitation(c.articleId)}
-                                    className="inline-flex items-center gap-1.5 border border-[#00E5FF]/30 bg-[#00E5FF]/10 px-2.5 py-1 font-mono text-[11px] text-[#00E5FF] hover:bg-[#00E5FF]/20 transition-colors cursor-pointer"
+                                    className="inline-flex items-center gap-1.5 border border-[#00E5FF]/35 bg-[#00E5FF]/10 px-3 py-1.5 text-[14px] text-[#00E5FF] hover:bg-[#00E5FF]/20 transition-colors cursor-pointer"
                                   >
-                                    <FileCode2 className="h-3 w-3 shrink-0" aria-hidden="true" />
+                                    <FileCode2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                                     <span>Source: {c.title}</span>
                                   </button>
                                 ))}
@@ -524,10 +579,10 @@ export function InteractiveDemoSection() {
 
                           {isUser && (
                             <div
-                              className="h-8 w-8 shrink-0 border border-[#27272A] bg-[#141418] flex items-center justify-center text-[#F4F3EF]"
+                              className="h-9 w-9 shrink-0 border border-[#27272A] bg-[#141418] flex items-center justify-center text-[#F4F3EF]"
                               aria-hidden="true"
                             >
-                              <User className="h-4 w-4" />
+                              <User className="h-5 w-5" />
                             </div>
                           )}
                         </div>
@@ -536,30 +591,30 @@ export function InteractiveDemoSection() {
                   )}
 
                   {isSending && (
-                    <div className="flex items-center gap-2 font-mono text-xs text-[#A1A1AA]">
+                    <div className="flex items-center gap-2.5 text-[15px] text-[#A1A1AA]">
                       <span
-                        className={`h-2 w-2 bg-[#FF4D1C] ${
+                        className={`h-2.5 w-2.5 bg-[#FF4D1C] ${
                           reducedMotion ? '' : 'animate-ping'
                         }`}
                         aria-hidden="true"
                       />
-                      <span>Retrieving knowledge &amp; generating grounded reply...</span>
+                      <span>Finding an answer...</span>
                     </div>
                   )}
                   <div ref={messagesEndRef} />
                 </div>
 
                 {showEscalationBanner && (
-                  <div className="border-t border-[#FF4D1C]/50 bg-[#FF4D1C]/10 px-5 py-2.5 flex items-center justify-between gap-3 font-mono text-xs">
+                  <div className="border-t border-[#FF4D1C]/50 bg-[#FF4D1C]/10 px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3 text-sm">
                     <span className="flex items-center gap-2 text-[#FF4D1C]">
-                      <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
                       <span>Need extra help? You can raise a support request.</span>
                     </span>
                     <button
                       type="button"
                       onClick={() => void handleEscalateConversation()}
                       disabled={escalating}
-                      className="border border-[#FF4D1C] px-2.5 py-1 text-[11px] uppercase text-[#F4F3EF] hover:bg-[#FF4D1C] hover:text-[#09090B] cursor-pointer whitespace-nowrap"
+                      className="border border-[#FF4D1C] px-3 py-1.5 text-[14px] text-[#F4F3EF] hover:bg-[#FF4D1C] hover:text-[#09090B] cursor-pointer whitespace-nowrap"
                     >
                       {escalating ? 'Submitting...' : 'Raise a Support Request'}
                     </button>
@@ -577,29 +632,29 @@ export function InteractiveDemoSection() {
                     onChange={(e) => setInputValue(e.target.value)}
                     placeholder="Ask a support question..."
                     aria-label="Send a customer support message"
-                    className="flex-1 bg-[#141418] border border-[#27272A] px-4 py-3 text-sm text-[#F4F3EF] placeholder:text-[#71717A] focus:outline-none focus:border-[#FF4D1C]"
+                    className="flex-1 bg-[#141418] border border-[#27272A] px-4 py-3 text-base text-[#F4F3EF] placeholder:text-[#71717A] focus:outline-none focus:border-[#FF4D1C]"
                   />
                   <button
                     type="submit"
                     disabled={isSending || !inputValue.trim()}
-                    className="inline-flex items-center gap-2 bg-[#FF4D1C] px-5 py-3 font-mono text-xs uppercase tracking-[0.14em] text-[#09090B] font-semibold hover:bg-[#F4F3EF] transition-colors disabled:opacity-40 cursor-pointer"
+                    className="inline-flex items-center gap-2 bg-[#FF4D1C] px-5 py-3 text-[15px] font-semibold text-[#09090B] hover:bg-[#F4F3EF] transition-colors disabled:opacity-40 cursor-pointer"
                   >
                     <span>{isSending ? 'Sending...' : 'Send'}</span>
-                    <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                    <Send className="h-4 w-4" aria-hidden="true" />
                   </button>
                 </form>
               </div>
 
-              {/* Right: Tabbed Inspector (Tickets & Knowledge Base) */}
-              <div className="lg:col-span-5 p-5 sm:p-6 flex flex-col bg-[#141418] min-h-[420px] lg:min-h-[540px]">
-                <div className="flex border-b border-[#27272A] mb-5 font-mono text-xs">
+              {/* Right: Support Requests & Help Articles */}
+              <div className="lg:col-span-4 p-5 sm:p-6 flex flex-col bg-[#141418] min-h-[420px] lg:min-h-[580px]">
+                <div className="flex border-b border-[#27272A] mb-5 text-[15px] font-medium">
                   <button
                     type="button"
                     onClick={() => setInspectorTab('tickets')}
-                    className={`px-4 py-2 uppercase tracking-[0.14em] border-b-2 transition-colors cursor-pointer ${
+                    className={`px-4 py-2.5 border-b-2 transition-colors cursor-pointer ${
                       inspectorTab === 'tickets'
                         ? 'border-[#FF4D1C] text-[#F4F3EF]'
-                        : 'border-transparent text-[#71717A] hover:text-[#F4F3EF]'
+                        : 'border-transparent text-[#A1A1AA] hover:text-[#F4F3EF]'
                     }`}
                   >
                     Support Requests
@@ -607,10 +662,10 @@ export function InteractiveDemoSection() {
                   <button
                     type="button"
                     onClick={() => setInspectorTab('knowledge')}
-                    className={`px-4 py-2 uppercase tracking-[0.14em] border-b-2 transition-colors cursor-pointer ${
+                    className={`px-4 py-2.5 border-b-2 transition-colors cursor-pointer ${
                       inspectorTab === 'knowledge'
                         ? 'border-[#FF4D1C] text-[#F4F3EF]'
-                        : 'border-transparent text-[#71717A] hover:text-[#F4F3EF]'
+                        : 'border-transparent text-[#A1A1AA] hover:text-[#F4F3EF]'
                     }`}
                   >
                     Help Articles
@@ -633,8 +688,8 @@ export function InteractiveDemoSection() {
                 ) : (
                   <div className="flex flex-col flex-1 gap-3">
                     {inspectedArticle && (
-                      <div className="border border-[#00E5FF]/50 bg-[#09090B] p-3.5 space-y-1.5">
-                        <div className="flex items-center justify-between font-mono text-[10px] text-[#00E5FF] uppercase">
+                      <div className="border border-[#00E5FF]/50 bg-[#09090B] p-4 space-y-2">
+                        <div className="flex items-center justify-between text-[13px] text-[#00E5FF] uppercase font-mono">
                           <span>Article Details • {inspectedArticle.category}</span>
                           <button
                             type="button"
@@ -644,10 +699,10 @@ export function InteractiveDemoSection() {
                             Close
                           </button>
                         </div>
-                        <div className="text-xs font-semibold text-[#F4F3EF]">
+                        <div className="text-base font-semibold text-[#F4F3EF]">
                           {inspectedArticle.title}
                         </div>
-                        <p className="text-xs text-[#D4D4D8] whitespace-pre-line">
+                        <p className="text-[15px] text-[#D4D4D8] whitespace-pre-line leading-relaxed">
                           {inspectedArticle.content}
                         </p>
                       </div>

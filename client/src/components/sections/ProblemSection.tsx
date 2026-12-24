@@ -198,7 +198,7 @@ export function ProblemSection() {
                   </div>
 
                   <p
-                    className={`mt-4 text-sm sm:text-base leading-relaxed ${
+                    className={`mt-4 text-base leading-relaxed ${
                       isActive ? 'text-[#D4D4D8]' : 'text-[#52525B]'
                     }`}
                   >
@@ -206,7 +206,7 @@ export function ProblemSection() {
                   </p>
 
                   <div
-                    className={`mt-5 flex items-center gap-2.5 border-t pt-3 font-mono text-xs ${
+                    className={`mt-5 flex items-center gap-2.5 border-t pt-3 font-mono text-sm ${
                       isActive
                         ? 'border-[#27272A] text-[#A1A1AA]'
                         : 'border-[#D4D3CE] text-[#52525B]'

@@ -191,6 +191,7 @@ export const conversationsApi = {
   },
   aiReply(id: string, message: string) {
     return request<{
+      conversation?: ConversationRecord
       userMessage: MessageRecord
       assistantMessage: MessageRecord
       aiResponse: GroundedAIResponse

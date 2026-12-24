@@ -153,7 +153,7 @@ export function HowItWorksSection() {
 
                   <h3 className="mt-5 text-xl font-semibold tracking-tight">{stage.name}</h3>
                   <p
-                    className={`mt-3 text-sm leading-relaxed ${
+                    className={`mt-3 text-base leading-relaxed ${
                       isActive ? 'text-[#D4D4D8]' : 'text-[#52525B]'
                     }`}
                   >
@@ -162,7 +162,7 @@ export function HowItWorksSection() {
                 </div>
 
                 <div
-                  className={`mt-6 border-t pt-3 font-mono text-[11px] ${
+                  className={`mt-6 border-t pt-3 font-mono text-[13px] ${
                     isActive
                       ? 'border-[#27272A] text-[#00E5FF]'
                       : 'border-[#D4D3CE] text-[#52525B]'

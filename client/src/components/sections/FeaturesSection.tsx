@@ -146,7 +146,7 @@ export function FeaturesSection() {
                     <div className="mt-1 font-mono text-xs uppercase tracking-[0.14em] text-[#71717A]">
                       {feature.subtitle}
                     </div>
-                    <p className="mt-3 text-sm sm:text-base text-[#A1A1AA] leading-relaxed">
+                    <p className="mt-3 text-base text-[#A1A1AA] leading-relaxed">
                       {feature.description}
                     </p>
                   </div>
@@ -157,8 +157,8 @@ export function FeaturesSection() {
 
           {/* Right Plain-English Preview */}
           <div className="lg:col-span-5 lg:sticky lg:top-24 border border-[#27272A] bg-[#141418]">
-            <div className="flex items-center justify-between border-b border-[#27272A] px-6 py-4 font-mono text-xs">
-              <span className="text-[#FF4D1C] uppercase tracking-[0.18em]">
+            <div className="flex items-center justify-between border-b border-[#27272A] px-6 py-4 font-mono text-sm">
+              <span className="text-[#FF4D1C] uppercase tracking-[0.14em]">
                 {selectedFeature.previewTitle}
               </span>
               <span className="text-[#71717A]">{selectedFeature.index} / 04</span>
@@ -168,10 +168,10 @@ export function FeaturesSection() {
               <h3 className="text-xl font-semibold text-[#F4F3EF]">
                 {selectedFeature.previewHeadline}
               </h3>
-              <p className="text-sm text-[#A1A1AA] leading-relaxed">
+              <p className="text-base text-[#A1A1AA] leading-relaxed">
                 {selectedFeature.previewBody}
               </p>
-              <div className="border border-[#27272A] bg-[#09090B] p-4 font-mono text-xs text-[#00E5FF]">
+              <div className="border border-[#27272A] bg-[#09090B] p-4 font-mono text-sm text-[#00E5FF]">
                 {selectedFeature.previewHighlight}
               </div>
             </div>
