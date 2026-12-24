@@ -364,8 +364,16 @@ describe('InteractiveDemoSection (Live Backend Integration)', () => {
     // Clicking New Chat immediately creates a fresh conversation while keeping history
     fireEvent.click(screen.getAllByRole('button', { name: /New Chat/i })[0])
     await waitFor(() => {
-      expect(screen.getByText(/Hi! 👋 I'm your support assistant\./i)).toBeInTheDocument()
+      expect(
+        screen.getByText(/Hi! 👋 Welcome to Support\. What can I help you with today\?/i)
+      ).toBeInTheDocument()
     })
+    expect(screen.getByText(/I can't log in to my account\. How can I fix it\?/i)).toBeInTheDocument()
+    expect(screen.getByText(/I was charged twice\. What should I do\?/i)).toBeInTheDocument()
+    expect(screen.getByText(/How can I upgrade or cancel my subscription\?/i)).toBeInTheDocument()
+    expect(screen.getByText(/How do I use the features in my plan\?/i)).toBeInTheDocument()
+    expect(screen.getByText(/The application is not working properly\. Can you help\?/i)).toBeInTheDocument()
+    expect(screen.getByText(/How can I create and track a support ticket\?/i)).toBeInTheDocument()
     expect(screen.getAllByText(/Rate Limit Help/i).length).toBeGreaterThan(0)
   })
 })

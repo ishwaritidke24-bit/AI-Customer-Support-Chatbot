@@ -121,19 +121,18 @@ export function HeroSection() {
         className="relative z-10 mx-auto w-full max-w-[1440px] px-6 md:px-12 my-auto pt-8"
       >
         <div className="hero-reveal mb-8">
-          <SectionIndex index="01" label="AI Customer Support" theme="dark" />
+          <SectionIndex index="01" label="Kairo Cloud Support" theme="dark" />
         </div>
 
         <h1 className="hero-reveal max-w-4xl text-5xl sm:text-7xl lg:text-[5.5rem] font-semibold tracking-[-0.035em] leading-[0.95] text-[#F4F3EF]">
-          Need help?
-          <br />
-          Just{' '}
-          <span className="font-serif italic font-normal text-[#FF4D1C]">ask.</span>
+          One place for all your{' '}
+          <span className="font-serif italic font-normal text-[#FF4D1C]">support</span>{' '}
+          questions.
         </h1>
 
-        <p className="hero-reveal mt-8 max-w-xl text-base sm:text-lg text-[#A1A1AA] leading-relaxed">
-          Get quick answers to your questions, solve common problems, and reach support
-          without searching through long help pages.
+        <p className="hero-reveal mt-8 max-w-xl text-base sm:text-lg text-[#D4D4D8] leading-relaxed">
+          Get help with your account, payments, subscriptions, and technical issues. Just
+          ask a question and get started.
         </p>
 
         <div className="hero-reveal mt-10 flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-4">

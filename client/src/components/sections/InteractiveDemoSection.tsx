@@ -30,11 +30,31 @@ import { ChatHistoryPanel } from '../workbench/ChatHistoryPanel'
 import { KnowledgePanel } from '../workbench/KnowledgePanel'
 import { TicketsPanel } from '../workbench/TicketsPanel'
 
-const SUGGESTED_PROMPTS = [
-  'How can you help me?',
-  'What services do you support?',
-  'I have a problem with my account.',
-  'I need help with something.',
+const SUGGESTED_QUESTIONS = [
+  {
+    category: 'Account & Login',
+    question: "I can't log in to my account. How can I fix it?",
+  },
+  {
+    category: 'Payments & Billing',
+    question: 'I was charged twice. What should I do?',
+  },
+  {
+    category: 'Subscriptions & Plans',
+    question: 'How can I upgrade or cancel my subscription?',
+  },
+  {
+    category: 'Product Features',
+    question: 'How do I use the features in my plan?',
+  },
+  {
+    category: 'Technical Issues',
+    question: 'The application is not working properly. Can you help?',
+  },
+  {
+    category: 'Support Requests',
+    question: 'How can I create and track a support ticket?',
+  },
 ]
 
 function getAnswerSourceLabel(status?: EvidenceStatus): string | null {
@@ -478,25 +498,29 @@ export function InteractiveDemoSection() {
                         </div>
                         <div className="max-w-[88%] sm:max-w-[85%] border border-[#27272A] bg-[#141418] p-4 text-base text-[#F4F3EF] leading-relaxed">
                           <div className="mb-1.5 text-[13px] font-medium text-[#A1A1AA]">
-                            Kairo Assistant
+                            Kairo Cloud Support
                           </div>
                           <p>
-                            Hi! 👋 I&apos;m your support assistant. Tell me what you need help
-                            with, and I&apos;ll do my best to find an answer.
+                            Hi! 👋 Welcome to Support. What can I help you with today?
                           </p>
                         </div>
                       </div>
 
-                      <div className="pl-12 flex flex-wrap gap-2.5">
-                        {SUGGESTED_PROMPTS.map((prompt) => (
+                      <div className="pl-12 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        {SUGGESTED_QUESTIONS.map((item) => (
                           <button
-                            key={prompt}
+                            key={item.question}
                             type="button"
                             disabled={isSending}
-                            onClick={() => void sendTextMessage(prompt)}
-                            className="border border-[#27272A] bg-[#141418] px-3.5 py-2 text-[15px] text-[#E4E4E7] hover:border-[#FF4D1C] hover:text-[#F4F3EF] transition-colors cursor-pointer disabled:opacity-50"
+                            onClick={() => void sendTextMessage(item.question)}
+                            className="text-left border border-[#27272A] bg-[#141418] p-3 hover:border-[#FF4D1C] transition-colors cursor-pointer disabled:opacity-50"
                           >
-                            {prompt}
+                            <div className="text-[12px] font-mono uppercase tracking-[0.08em] text-[#FF4D1C]">
+                              {item.category}
+                            </div>
+                            <div className="mt-1 text-[15px] text-[#E4E4E7] leading-snug">
+                              {item.question}
+                            </div>
                           </button>
                         ))}
                       </div>
